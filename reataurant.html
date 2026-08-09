@@ -20,14 +20,15 @@
         .btn-back { background: var(--secondary-color); color: white; text-decoration: none; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; }
 
         .grid-layout { display: grid; grid-template-columns: 1fr; gap: 15px; }
-        @media (min-width: 768px) { .grid-layout { grid-template-columns: 1fr 1fr; } }
+        @media (min-width: 992px) { .grid-layout { grid-template-columns: 1fr 1fr; } }
 
-        .card { background: white; border-radius: 12px; border: 1px solid var(--border-color); padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .card { background: white; border-radius: 12px; border: 1px solid var(--border-color); padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); margin-bottom: 15px; }
         .card-title { font-size: 1rem; color: var(--secondary-color); font-weight: bold; margin-bottom: 12px; border-bottom: 2px solid #f1f5f9; padding-bottom: 6px; }
 
         .form-group { margin-bottom: 12px; }
         .form-group label { display: block; font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; color: #475569; }
         .form-control { width: 100%; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 6px; outline: none; font-size: 0.9rem; }
+        .form-control:read-only { background-color: #f1f5f9; color: #64748b; cursor: not-allowed; }
         
         .menu-row { display: flex; gap: 8px; margin-bottom: 8px; }
         .btn-add-item { background: #2ea44f; color: white; border: none; padding: 8px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 5px; }
@@ -36,18 +37,25 @@
         .checkbox-container { display: flex; gap: 15px; margin-bottom: 10px; padding: 5px 0; }
         .checkbox-item { display: flex; align-items: center; gap: 5px; font-size: 0.85rem; font-weight: bold; color: #475569; cursor: pointer; }
 
+        .deposit-grid { display: flex; gap: 10px; }
+
         .kalkulasi-box { background: #fffbeb; border: 1px solid #fef3c7; padding: 12px; border-radius: 8px; margin-top: 10px; font-size: 0.85rem; }
         .kalkulasi-item { display: flex; justify-content: space-between; margin-bottom: 4px; }
         .grand-total { font-weight: bold; font-size: 1rem; color: #b45309; border-top: 1px dashed #d97706; padding-top: 4px; margin-top: 4px; }
+        .sisa-bayar { font-weight: bold; font-size: 1rem; color: #166534; border-top: 1px solid #bbf7d0; padding-top: 4px; margin-top: 4px; }
 
         .btn-submit { background: var(--primary-color); color: white; border: none; width: 100%; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 10px; }
+        .btn-submit-expense { background: #dc2626; color: white; border: none; width: 100%; padding: 10px; border-radius: 6px; font-weight: bold; font-size: 0.9rem; cursor: pointer; margin-top: 5px; }
         
-        .order-list-item { border-left: 4px solid var(--primary-color); background: #fdfdfd; padding: 10px; border-radius: 0 8px 8px 0; margin-bottom: 8px; border-top: 1px solid #f1f5f9; border-right: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; position: relative; }
+        .order-list-item { border-left: 4px solid var(--primary-color); background: #fdfdfd; padding: 10px; border-radius: 0 8px 8px 0; margin-bottom: 8px; border: 1px solid #f1f5f9; position: relative; }
+        .expense-list-item { border-left: 4px solid #dc2626; background: #fff5f5; padding: 10px; border-radius: 0 8px 8px 0; margin-bottom: 8px; border: 1px solid #fee2e2; position: relative; }
         .order-meta { font-size: 0.75rem; color: #64748b; margin-top: 4px; }
         
-        .action-buttons { position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; }
+        .action-buttons { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; }
         .btn-opt { padding: 4px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: bold; cursor: pointer; border: 1px solid #cbd5e1; }
-        .btn-print { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+        .btn-edit { background: #fef08a; color: #854d0e; border-color: #fde047; }
+        .btn-bill { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+        .btn-invoice { background: #fed7aa; color: #9a3412; border-color: #fdba74; }
         .btn-delete { background: #fee2e2; color: #ef4444; border-color: #fca5a5; }
         
         .badge-status { font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-left: 5px; }
@@ -55,144 +63,75 @@
         .status-lunas { background: #dcfce7; color: #166534; }
         .status-cas-kamar { background: #e0f2fe; color: #0369a1; }
 
-        /* Area Cetak Tersembunyi Default */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto; padding: 20px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+
         #printArea { display: none; }
 
-        /* GAYA PRINT BARU: ELEGAN SEPERTI INVOICE KAMAR */
         @media print {
-            @page {
-                size: A4;
-                margin: 15mm 12mm;
-            }
-            body {
-                background: white !important;
-                color: #1e293b !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                font-family: 'Segoe UI', system-ui, sans-serif !important;
-                font-size: 11pt !important;
-            }
-            .header, .grid-layout, .action-buttons, button, script { 
-                display: none !important; 
-            }
-            #printArea { 
-                display: block !important; 
-                width: 100%;
-            }
-            .invoice-wrapper {
-                position: relative;
-                color: #1e293b;
-            }
-            .invoice-header {
-                display: table;
-                width: 100%;
-                border-bottom: 3px solid #003580;
-                padding-bottom: 10px;
-                margin-bottom: 20px;
-            }
-            .invoice-logo-side {
-                display: table-cell;
-                vertical-align: top;
-            }
-            .invoice-title-side {
-                display: table-cell;
-                vertical-align: top;
-                text-align: right;
-            }
+            @page { size: A4; margin: 15mm 12mm; }
+            body * { visibility: hidden; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea { display: block !important; position: absolute; left: 0; top: 0; width: 100%; color: #1e293b; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11pt; }
+            
+            .invoice-wrapper { position: relative; color: #1e293b; }
+            .invoice-header { display: table; width: 100%; border-bottom: 3px solid #003580; padding-bottom: 10px; margin-bottom: 20px; }
+            .invoice-logo-side { display: table-cell; vertical-align: top; }
+            .invoice-title-side { display: table-cell; vertical-align: top; text-align: right; }
             .brand-name { font-size: 18pt; font-weight: bold; color: #003580; text-transform: uppercase; }
             .brand-sub { font-size: 10pt; color: #d97706; font-weight: bold; letter-spacing: 1px; }
             .brand-address { font-size: 8.5pt; color: #475569; line-height: 1.3; margin-top: 5px; }
             .invoice-title-text { font-size: 16pt; font-weight: bold; color: #003580; }
-            .invoice-meta-table {
-                display: table;
-                width: 100%;
-                margin-bottom: 25px;
-                font-size: 10pt;
-            }
-            .invoice-meta-col {
-                display: table-cell;
-                width: 50%;
-                vertical-align: top;
-            }
+            .invoice-meta-table { display: table; width: 100%; margin-bottom: 25px; font-size: 10pt; }
+            .invoice-meta-col { display: table-cell; width: 50%; vertical-align: top; }
             .invoice-meta-col table { width: 100%; border-collapse: collapse; }
             .invoice-meta-col td { padding: 4px 2px; vertical-align: top; }
-            .invoice-meta-col td.label { width: 35%; color: #475569; font-weight: 500; }
+            .invoice-meta-col td.label { width: 38%; color: #475569; font-weight: 500; }
             .invoice-meta-col td.value { font-weight: bold; color: #003580; }
             
-            /* Cap Status Pembayaran */
             .stamp-badge {
-                position: absolute;
-                top: 80px;
-                right: 30px;
-                border: 3px solid #166534;
-                color: #166534;
-                font-size: 14pt;
-                font-weight: bold;
-                padding: 6px 15px;
-                border-radius: 6px;
-                text-transform: uppercase;
-                transform: rotate(-8deg);
-                opacity: 0.85;
-                background: white;
+                position: absolute; top: 80px; right: 30px; border: 3px solid #166534; color: #166534; font-size: 14pt; font-weight: bold; padding: 6px 15px; border-radius: 6px; text-transform: uppercase; transform: rotate(-8deg); opacity: 0.85; background: white;
             }
             .stamp-badge.stamp-unpaid { border-color: #ef4444; color: #ef4444; }
             .stamp-badge.stamp-room { border-color: #0369a1; color: #0369a1; }
 
-            /* Tabel Rincian Menu */
             .invoice-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
             .invoice-table th { background: #003580; color: white; font-weight: bold; padding: 8px 10px; font-size: 9.5pt; text-align: left; }
             .invoice-table td { padding: 10px; border-bottom: 1px solid #cbd5e1; font-size: 9.5pt; }
             .invoice-table th.num, .invoice-table td.num { text-align: right; }
             
-            /* Total section */
-            .invoice-summary-table {
-                float: right;
-                width: 45%;
-                border-collapse: collapse;
-                margin-top: 10px;
-                font-size: 10pt;
-            }
-            .invoice-summary-table td { padding: 5px 0; }
+            .invoice-summary-table { float: right; width: 55%; border-collapse: collapse; margin-top: 10px; font-size: 10pt; }
+            .invoice-summary-table td { padding: 6px 0; }
             .invoice-summary-table td.label { text-align: left; color: #475569; }
             .invoice-summary-table td.val { text-align: right; font-weight: bold; }
-            .invoice-summary-table tr.grand-row td {
-                border-top: 2px dashed #d97706;
-                padding-top: 8px;
-                font-size: 11pt;
-                font-weight: bold;
-                color: #b45309;
+            
+            .invoice-summary-table tr.grand-row td { border-top: 2px dashed #d97706; padding-top: 8px; font-size: 11pt; font-weight: bold; color: #b45309; }
+            
+            .invoice-summary-table tr.deposit-row td { 
+                border-top: 1px solid #003580; 
+                padding-top: 8px; 
+                padding-bottom: 8px;
+                font-size: 11pt; 
+                font-weight: bold; 
+                color: #003580; 
+            }
+            .invoice-summary-table tr.sisa-row td { 
+                border-top: 2px solid #166534; 
+                border-bottom: 2px solid #166534; 
+                padding-top: 8px; 
+                padding-bottom: 8px;
+                font-size: 12pt; 
+                font-weight: bold; 
+                color: #166534; 
             }
 
-            /* Kolom Tanda Tangan */
-            .signature-section {
-                margin-top: 150px;
-                display: table;
-                width: 100%;
-                clear: both;
-            }
-            .signature-box {
-                display: table-cell;
-                width: 50%;
-                text-align: center;
-                font-size: 9.5pt;
-            }
-            .signature-line {
-                margin-top: 70px;
-                width: 60%;
-                margin-left: auto;
-                margin-right: auto;
-                border-top: 1px solid #94a3b8;
-                padding-top: 5px;
-                font-weight: bold;
-            }
-            .footer-note {
-                margin-top: 50px;
-                text-align: center;
-                font-size: 8.5pt;
-                color: #64748b;
-                border-top: 1px solid #e2e8f0;
-                padding-top: 10px;
-            }
+            .payment-info-box { clear: both; margin-top: 30px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 9pt; }
+            .payment-info-title { font-weight: bold; color: #003580; margin-bottom: 5px; }
+
+            .signature-section { margin-top: 60px; display: table; width: 100%; clear: both; }
+            .signature-box { display: table-cell; width: 50%; text-align: center; font-size: 9.5pt; }
+            .signature-line { margin-top: 70px; width: 60%; margin-left: auto; margin-right: auto; border-top: 1px solid #94a3b8; padding-top: 5px; font-weight: bold; }
+            .footer-note { margin-top: 40px; text-align: center; font-size: 8.5pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 10px; }
         }
     </style>
 </head>
@@ -201,74 +140,184 @@
 <div class="header">
     <div>
         <h1>🍽️ Kasir Restoran (Mandiri)</h1>
-        <p style="font-size: 0.8rem; color: #64748b;">Pencatatan Bon & Cetak Nota Mandiri Bebas Gangguan Kalender</p>
+        <p style="font-size: 0.8rem; color: #64748b;">Pencatatan Bon, Belanja & Deposit Invoice Restoran</p>
     </div>
     <a href="index.html" class="btn-back">◀ Ke Kalender</a>
 </div>
 
+<div class="card" style="margin-bottom: 15px;">
+    <div class="form-group" style="margin-bottom: 0;">
+        <label>📅 TANGGAL OPERASIONAL RESTORAN</label>
+        <input type="date" id="orderDate" class="form-control" style="font-weight: bold; font-size: 1rem;" onchange="loadAllData()">
+    </div>
+</div>
+
 <div class="grid-layout">
-    <div class="card">
-        <div class="card-title">📝 Input Transaksi Baru</div>
-        
-        <div class="form-group">
-            <label>TANGGAL TRANSAKSI</label>
-            <input type="date" id="orderDate" class="form-control" onchange="loadOrdersAndActiveRooms()">
+    <div>
+        <div class="card">
+            <div class="card-title">📝 Input Transaksi Penjualan Baru</div>
+
+            <div class="form-group">
+                <label>STATUS PEMBAYARAN KULINER</label>
+                <select id="paymentStatus" class="form-control" onchange="toggleRoomSelector()">
+                    <option value="paid">Lunas (Langsung Cash / Transfer / EDC)</option>
+                    <option value="unpaid">Hutang Belum Bayar (Beban Pribadi)</option>
+                    <option value="charge_room">🧹 Cas ke Kamar (Charge to Room)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="roomSelectContainer" style="display: none; background: #f0fdf4; padding: 10px; border-radius: 6px; border: 1px solid #bbf7d0;">
+                <label style="color: #166534;">PILIH KAMAR YANG AKTIF MENGINAP</label>
+                <select id="activeRoomKey" class="form-control" onchange="autoFillTamuDariKamar()"></select>
+            </div>
+
+            <div class="form-group" style="background: #eff6ff; padding: 10px; border-radius: 6px; border: 1px solid #bfdbfe;">
+                <label style="color: #1e40af;">🍽️ TANGGAL SERVIS / MAKAN</label>
+                <input type="date" id="diningDate" class="form-control" style="font-weight: bold; color: #1e3a8a;">
+            </div>
+
+            <div class="form-group">
+                <label>NOMOR KAMAR / MEJA (MISAL: KAMAR 01 / MEJA 05)</label>
+                <input type="text" id="roomOrTable" class="form-control" placeholder="Contoh: Kamar 01 atau Meja 03">
+            </div>
+
+            <div class="form-group">
+                <label>NAMA TAMU / PELANGGAN</label>
+                <input type="text" id="guestName" class="form-control" placeholder="Nama tamu">
+            </div>
+
+            <div class="form-group">
+                <label>MENU KULINER YANG DIPESAN</label>
+                <div id="menuItemsContainer"></div>
+                <button type="button" class="btn-add-item" onclick="addMenuRow()">➕ Tambah Menu Baru</button>
+            </div>
+
+            <div class="checkbox-container">
+                <label class="checkbox-item">
+                    <input type="checkbox" id="includeService" checked onchange="hitungOtimatis()"> Service Charge (5%)
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="includeTax" checked onchange="hitungOtimatis()"> PB1 / Pajak (10%)
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label>💳 UANG MUKA / DEPOSIT (PERSEN ATUR MANUAL)</label>
+                <div class="deposit-grid">
+                    <div style="flex: 1;">
+                        <input type="number" id="depositPercent" class="form-control" placeholder="DP (%)" min="0" max="100" oninput="hitungOtimatis()">
+                    </div>
+                    <div style="flex: 2;">
+                        <input type="text" id="depositAmount" class="form-control" placeholder="Nominal Otomatis (Rp)" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kalkulasi-box">
+                <div class="kalkulasi-item"><span>Subtotal Konsumsi:</span> <span id="textSubtotal">Rp 0</span></div>
+                <div class="kalkulasi-item"><span>Service Charge:</span> <span id="textService">Rp 0</span></div>
+                <div class="kalkulasi-item"><span>PB1 / Tax:</span> <span id="textTax">Rp 0</span></div>
+                <div class="kalkulasi-item grand-total"><span>Grand Total:</span> <span id="textGrandTotal">Rp 0</span></div>
+                <div class="kalkulasi-item"><span>Uang Muka / DP:</span> <span id="textDeposit">Rp 0</span></div>
+                <div class="kalkulasi-item sisa-bayar"><span>SISA BAYAR:</span> <span id="textSisaBayar">Rp 0</span></div>
+            </div>
+
+            <button class="btn-submit" onclick="simpanBonRestoran()">💾 Simpan Transaksi</button>
         </div>
 
+        <div class="card" style="border-top: 4px solid #dc2626;">
+            <div class="card-title" style="color: #dc2626;">🛒 Input Belanja / Pengeluaran Resto</div>
+            <div class="form-group">
+                <label>NAMA BARANG / KEBUTUHAN BELANJA</label>
+                <input type="text" id="expenseName" class="form-control" placeholder="Contoh: Sayur, Gas 3kg, Daging Ayam">
+            </div>
+            <div class="form-group">
+                <label>NOMINAL BIAYA (RP)</label>
+                <input type="number" id="expenseAmount" class="form-control" placeholder="0">
+            </div>
+            <div class="form-group">
+                <label>KETERANGAN / CATATAN (OPTIONAL)</label>
+                <input type="text" id="expenseNote" class="form-control" placeholder="Keterangan tambahan">
+            </div>
+            <button class="btn-submit-expense" onclick="simpanBelanjaResto()">💸 Simpan Pengeluaran Belanja</button>
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-title">📊 Penjualan Restoran Hari Ini</div>
+            <div id="listOrderHariIni">
+                <p style="text-align:center; color:#94a3b8; font-size:0.85rem; padding:20px;">Silakan pilih tanggal untuk melihat daftar bon.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title" style="color: #dc2626;">🛍️ Riwayat Belanja Operasional Hari Ini</div>
+            <div id="listExpenseHariIni">
+                <p style="text-align:center; color:#94a3b8; font-size:0.85rem; padding:20px;">Belum ada catatan belanja hari ini.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modalEdit" class="modal-overlay">
+    <div class="modal-content">
+        <h2 style="color: var(--secondary-color); font-size: 1.1rem; margin-bottom: 15px; border-bottom: 2px solid #cbd5e1; padding-bottom: 8px;">✏️ Edit Transaksi Bon</h2>
+        <input type="hidden" id="editKey">
+        <input type="hidden" id="editDateStr">
+
         <div class="form-group">
-            <label>STATUS PEMBAYARAN KULINER</label>
-            <select id="paymentStatus" class="form-control" onchange="toggleRoomSelector()">
-                <option value="paid">Lunas (Langsung Cash / Transfer / EDC)</option>
-                <option value="unpaid">Hutang Belum Bayar (Beban Pribadi)</option>
-                <option value="charge_room">🧹 Cas ke Kamar (Charge to Room)</option>
+            <label>STATUS PEMBAYARAN</label>
+            <select id="editPaymentStatus" class="form-control" style="font-weight: bold;">
+                <option value="paid">🟢 Lunas (Paid)</option>
+                <option value="unpaid">🔴 Hutang (Unpaid)</option>
+                <option value="charge_room">🧹 Cas ke Kamar (Charge Room)</option>
             </select>
         </div>
 
-        <div class="form-group" id="roomSelectContainer" style="display: none; background: #f0fdf4; padding: 10px; border-radius: 6px; border: 1px solid #bbf7d0;">
-            <label style="color: #166534;">PILIH KAMAR YANG AKTIF MENGINAP</label>
-            <select id="activeRoomKey" class="form-control" onchange="autoFillTamuDariKamar()"></select>
+        <div class="form-group">
+            <label>TANGGAL MAKAN</label>
+            <input type="date" id="editDiningDate" class="form-control">
         </div>
 
         <div class="form-group">
-            <label>NOMOR KAMAR / MEJA (MISAL: KAMAR 01 / MEJA 05)</label>
-            <input type="text" id="roomOrTable" class="form-control" placeholder="Contoh: Kamar 01 atau Meja 03">
+            <label>MEJA / KAMAR</label>
+            <input type="text" id="editRoomOrTable" class="form-control">
         </div>
 
         <div class="form-group">
             <label>NAMA TAMU / PELANGGAN</label>
-            <input type="text" id="guestName" class="form-control" placeholder="Nama tamu">
+            <input type="text" id="editGuestName" class="form-control">
         </div>
 
         <div class="form-group">
-            <label>MENU KULINER YANG DIPESAN</label>
-            <div id="menuItemsContainer"></div>
-            <button type="button" class="btn-add-item" onclick="addMenuRow()">➕ Tambah Menu Baru</button>
+            <label>MENU DIPESAN</label>
+            <div id="editMenuItemsContainer"></div>
+            <button type="button" class="btn-add-item" onclick="addEditMenuRow()">➕ Tambah Menu</button>
         </div>
 
-        <!-- FITUR PENGATURAN TAX & SERVICE -->
         <div class="checkbox-container">
             <label class="checkbox-item">
-                <input type="checkbox" id="includeService" checked onchange="hitungOtimatis()"> Service Charge (5%)
+                <input type="checkbox" id="editIncludeService" onchange="hitungEditOtomatis()"> Service Charge (5%)
             </label>
             <label class="checkbox-item">
-                <input type="checkbox" id="includeTax" checked onchange="hitungOtimatis()"> PB1 / Pajak (10%)
+                <input type="checkbox" id="editIncludeTax" onchange="hitungEditOtomatis()"> PB1 / Pajak (10%)
             </label>
         </div>
 
-        <div class="kalkulasi-box">
-            <div class="kalkulasi-item"><span>Subtotal Konsumsi:</span> <span id="textSubtotal">Rp 0</span></div>
-            <div class="kalkulasi-item"><span>Service Charge:</span> <span id="textService">Rp 0</span></div>
-            <div class="kalkulasi-item"><span>PB1 / Tax:</span> <span id="textTax">Rp 0</span></div>
-            <div class="kalkulasi-item grand-total"><span>Total Struk:</span> <span id="textGrandTotal">Rp 0</span></div>
+        <div class="form-group">
+            <label>UANG MUKA / DP (%)</label>
+            <input type="number" id="editDepositPercent" class="form-control" placeholder="0" oninput="hitungEditOtomatis()">
         </div>
 
-        <button class="btn-submit" onclick="simpanBonRestoran()">💾 Simpan & Cetak Struk</button>
-    </div>
+        <div class="kalkulasi-box" style="margin-bottom: 15px;">
+            <div class="kalkulasi-item"><span>Grand Total:</span> <span id="editTextGrandTotal">Rp 0</span></div>
+            <div class="kalkulasi-item sisa-bayar"><span>Sisa Bayar:</span> <span id="editTextSisaBayar">Rp 0</span></div>
+        </div>
 
-    <div class="card">
-        <div class="card-title">📊 Penjualan Restoran Hari Ini</div>
-        <div id="listOrderHariIni">
-            <p style="text-align:center; color:#94a3b8; font-size:0.85rem; padding:20px;">Silakan pilih tanggal untuk melihat daftar bon.</p>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn-submit" style="background: #2ea44f; margin-top:0;" onclick="simpanPerubahanEdit()">💾 Update Transaksi</button>
+            <button class="btn-submit" style="background: #64748b; margin-top:0;" onclick="tutupModalEdit()">❌ Batal</button>
         </div>
     </div>
 </div>
@@ -284,15 +333,18 @@
         const yyyy = today.getFullYear();
         const mm = String(today.getMonth() + 1).padStart(2, '0');
         const dd = String(today.getDate()).padStart(2, '0');
+
         document.getElementById('orderDate').value = `${yyyy}-${mm}-${dd}`;
+        document.getElementById('diningDate').value = `${yyyy}-${mm}-${dd}`;
         
         addMenuRow();
-        loadOrdersAndActiveRooms();
+        loadAllData();
     };
 
-    function loadOrdersAndActiveRooms() {
+    function loadAllData() {
         loadOrdersByDate();
         fetchActiveRoomsByDate();
+        loadExpensesByDate();
     }
 
     function addMenuRow() {
@@ -310,7 +362,7 @@
 
     function hitungOtimatis() {
         let subtotal = 0;
-        const rows = document.querySelectorAll('.menu-row');
+        const rows = document.querySelectorAll('#menuItemsContainer .menu-row');
         
         rows.forEach(row => {
             const harga = Number(row.querySelector('.item-harga').value) || 0;
@@ -320,17 +372,27 @@
 
         const isServiceChecked = document.getElementById('includeService').checked;
         const isTaxChecked = document.getElementById('includeTax').checked;
-
+        
         let serviceCharge = isServiceChecked ? Math.round(subtotal * 0.05) : 0;
         let taxCharge = isTaxChecked ? Math.round(subtotal * 0.10) : 0;
         let grandTotal = subtotal + serviceCharge + taxCharge;
+
+        let percentVal = Number(document.getElementById('depositPercent').value) || 0;
+        if (percentVal > 100) percentVal = 100;
+        
+        let depositAmount = Math.round((grandTotal * percentVal) / 100);
+        document.getElementById('depositAmount').value = depositAmount > 0 ? "Rp " + depositAmount.toLocaleString('id-ID') : "";
+
+        let sisaBayar = grandTotal - depositAmount;
 
         document.getElementById('textSubtotal').innerText = "Rp " + subtotal.toLocaleString('id-ID');
         document.getElementById('textService').innerText = "Rp " + serviceCharge.toLocaleString('id-ID');
         document.getElementById('textTax').innerText = "Rp " + taxCharge.toLocaleString('id-ID');
         document.getElementById('textGrandTotal').innerText = "Rp " + grandTotal.toLocaleString('id-ID');
+        document.getElementById('textDeposit').innerText = "Rp " + depositAmount.toLocaleString('id-ID') + (percentVal > 0 ? ` (${percentVal}%)` : '');
+        document.getElementById('textSisaBayar').innerText = "Rp " + sisaBayar.toLocaleString('id-ID');
 
-        return { subtotal, serviceCharge, taxCharge, grandTotal, isServiceChecked, isTaxChecked };
+        return { subtotal, serviceCharge, taxCharge, grandTotal, depositAmount, depositPercent: percentVal, sisaBayar, isServiceChecked, isTaxChecked };
     }
 
     function toggleRoomSelector() {
@@ -386,6 +448,7 @@
         const roomOrTable = document.getElementById('roomOrTable').value || "Umum";
         const guestName = document.getElementById('guestName').value || "Pelanggan Walk-In";
         const targetRoomKey = document.getElementById("activeRoomKey").value;
+        const diningDateVal = document.getElementById("diningDate").value || dateStr;
         
         if(!dateStr) { alert("Pilih tanggal transaksi!"); return; }
         
@@ -394,7 +457,7 @@
             return;
         }
 
-        const rows = document.querySelectorAll('.menu-row');
+        const rows = document.querySelectorAll('#menuItemsContainer .menu-row');
         if(rows.length === 0) { alert("Input item makanan kosong!"); return; }
 
         let items = [];
@@ -408,7 +471,6 @@
         });
 
         const calc = hitungOtimatis();
-        const timestampStr = new Date().toLocaleTimeString('id-ID');
 
         let payload = {
             lokasi: roomOrTable,
@@ -418,8 +480,11 @@
             service: calc.serviceCharge,
             tax: calc.taxCharge,
             grandTotal: calc.grandTotal,
+            deposit: calc.depositAmount,
+            depositPercent: calc.depositPercent,
+            sisaBayar: calc.sisaBayar,
             status: paymentStatus,
-            timestamp: timestampStr,
+            diningDate: diningDateVal,
             hasService: calc.isServiceChecked,
             hasTax: calc.isTaxChecked
         };
@@ -432,7 +497,7 @@
             if (paymentStatus === "charge_room" && targetRoomKey) {
                 let infoBookingAsli = currentFetchedRoomsData[targetRoomKey];
                 let catatanLama = (infoBookingAsli.notes && infoBookingAsli.notes !== "null") ? infoBookingAsli.notes : "";
-                let catatanBaru = `${catatanLama} [Cas Resto: Rp ${calc.grandTotal.toLocaleString('id-ID')} (${timestampStr})]`.trim();
+                let catatanBaru = `${catatanLama} [Cas Resto: Rp ${calc.grandTotal.toLocaleString('id-ID')}]`.trim();
 
                 fetch(`${FIREBASE_URL}bookings/${dateStr}/${targetRoomKey}/notes.json`, {
                     method: 'PUT',
@@ -451,11 +516,20 @@
         document.getElementById('menuItemsContainer').innerHTML = "";
         document.getElementById('guestName').value = "";
         document.getElementById('roomOrTable').value = "";
+        document.getElementById('depositPercent').value = "";
+        document.getElementById('depositAmount').value = "";
         document.getElementById('includeService').checked = true;
         document.getElementById('includeTax').checked = true;
+        
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        document.getElementById('diningDate').value = `${yyyy}-${mm}-${dd}`;
+
         addMenuRow();
         hitungOtimatis();
-        loadOrdersAndActiveRooms();
+        loadAllData();
     }
 
     function loadOrdersByDate() {
@@ -487,13 +561,19 @@
                     badge = `<span class="badge-status status-hutang">🔴 Hutang</span>`;
                 }
 
+                let percentTxt = (order.depositPercent && order.depositPercent > 0) ? ` (${order.depositPercent}%)` : '';
+                let depositInfo = (order.deposit && order.deposit > 0) ? `<br><small style="color:#166534; font-weight:bold;">DP: Rp ${order.deposit.toLocaleString('id-ID')}${percentTxt} | Sisa: Rp ${(order.sisaBayar || 0).toLocaleString('id-ID')}</small>` : '';
+                let diningInfo = (order.diningDate || order.diningDateTime) ? `<br><small style="color:#1e40af; font-weight:bold;">🍽️ Tanggal Makan: ${(order.diningDate || order.diningDateTime.split(' ')[0])}</small>` : '';
+
                 html += `
                     <div class="order-list-item">
                         <div class="action-buttons">
-                            <button class="btn-opt btn-print" onclick="cetakStrukNota('${dateStr}', '${key}')">🖨️ Cetak</button>
+                            <button class="btn-opt btn-edit" onclick="bukaModalEdit('${dateStr}', '${key}')">✏️ Edit</button>
+                            <button class="btn-opt btn-bill" onclick="cetakDokumen('${dateStr}', '${key}', 'bill')">🧾 Bill</button>
+                            <button class="btn-opt btn-invoice" onclick="cetakDokumen('${dateStr}', '${key}', 'invoice')">📑 Invoice</button>
                             <button class="btn-opt btn-delete" onclick="hapusBonMurni('${dateStr}', '${key}')">🗑️ Hapus</button>
                         </div>
-                        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.9rem; padding-right:120px;">
+                        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.9rem; padding-right:200px;">
                             <span style="color:#003580;">📍 ${order.lokasi} - ${order.tamu} ${badge}</span>
                             <span style="color:#b45309;">Rp ${order.grandTotal.toLocaleString('id-ID')}</span>
                         </div>
@@ -502,7 +582,8 @@
                         </ul>
                         <div class="order-meta">
                             <span>Sub: Rp ${order.subtotal.toLocaleString('id-ID')} | Serv: Rp ${(order.service || 0).toLocaleString('id-ID')} | Pajak: Rp ${(order.tax || 0).toLocaleString('id-ID')}</span>
-                            <br><small>🕒 Jam: ${order.timestamp || '-'}</small>
+                            ${depositInfo}
+                            ${diningInfo}
                         </div>
                     </div>
                 `;
@@ -511,16 +592,214 @@
         });
     }
 
+    function bukaModalEdit(dateStr, key) {
+        fetch(`${FIREBASE_URL}standalone_restaurant_orders/${dateStr}/${key}.json`)
+        .then(res => res.json())
+        .then(order => {
+            if(!order) return;
+            document.getElementById('editKey').value = key;
+            document.getElementById('editDateStr').value = dateStr;
+            document.getElementById('editPaymentStatus').value = order.status || 'paid';
+            document.getElementById('editDiningDate').value = order.diningDate || dateStr;
+            document.getElementById('editRoomOrTable').value = order.lokasi || '';
+            document.getElementById('editGuestName').value = order.tamu || '';
+            document.getElementById('editIncludeService').checked = order.hasService !== false;
+            document.getElementById('editIncludeTax').checked = order.hasTax !== false;
+            document.getElementById('editDepositPercent').value = order.depositPercent || 0;
+
+            const editContainer = document.getElementById('editMenuItemsContainer');
+            editContainer.innerHTML = "";
+            (order.items || []).forEach(item => {
+                addEditMenuRow(item.item, item.harga, item.qty);
+            });
+
+            hitungEditOtomatis();
+            document.getElementById('modalEdit').style.display = 'flex';
+        });
+    }
+
+    function addEditMenuRow(nama = '', harga = '', qty = 1) {
+        const container = document.getElementById('editMenuItemsContainer');
+        const div = document.createElement('div');
+        div.className = 'menu-row edit-menu-row';
+        div.innerHTML = `
+            <input type="text" placeholder="Nama Menu" class="form-control item-nama" value="${nama}" required style="flex: 2;">
+            <input type="number" placeholder="Harga" class="form-control item-harga" value="${harga}" oninput="hitungEditOtomatis()" required style="flex: 1.5;">
+            <input type="number" placeholder="Qty" class="form-control item-qty" value="${qty}" oninput="hitungEditOtomatis()" required style="flex: 0.8;">
+            <button type="button" class="btn-remove" onclick="this.parentElement.remove(); hitungEditOtomatis();">❌</button>
+        `;
+        container.appendChild(div);
+    }
+
+    function hitungEditOtomatis() {
+        let subtotal = 0;
+        const rows = document.querySelectorAll('#editMenuItemsContainer .edit-menu-row');
+        
+        rows.forEach(row => {
+            const harga = Number(row.querySelector('.item-harga').value) || 0;
+            const qty = Number(row.querySelector('.item-qty').value) || 0;
+            subtotal += (harga * qty);
+        });
+
+        const isServiceChecked = document.getElementById('editIncludeService').checked;
+        const isTaxChecked = document.getElementById('editIncludeTax').checked;
+        
+        let serviceCharge = isServiceChecked ? Math.round(subtotal * 0.05) : 0;
+        let taxCharge = isTaxChecked ? Math.round(subtotal * 0.10) : 0;
+        let grandTotal = subtotal + serviceCharge + taxCharge;
+
+        let percentVal = Number(document.getElementById('editDepositPercent').value) || 0;
+        if (percentVal > 100) percentVal = 100;
+        
+        let depositAmount = Math.round((grandTotal * percentVal) / 100);
+        let sisaBayar = grandTotal - depositAmount;
+
+        document.getElementById('editTextGrandTotal').innerText = "Rp " + grandTotal.toLocaleString('id-ID');
+        document.getElementById('editTextSisaBayar').innerText = "Rp " + sisaBayar.toLocaleString('id-ID');
+
+        return { subtotal, serviceCharge, taxCharge, grandTotal, depositAmount, depositPercent: percentVal, sisaBayar, isServiceChecked, isTaxChecked };
+    }
+
+    function simpanPerubahanEdit() {
+        const key = document.getElementById('editKey').value;
+        const dateStr = document.getElementById('editDateStr').value;
+        const paymentStatus = document.getElementById('editPaymentStatus').value;
+        const roomOrTable = document.getElementById('editRoomOrTable').value || "Umum";
+        const guestName = document.getElementById('editGuestName').value || "Pelanggan";
+        const diningDateVal = document.getElementById('editDiningDate').value || dateStr;
+
+        const rows = document.querySelectorAll('#editMenuItemsContainer .edit-menu-row');
+        if(rows.length === 0) { alert("Input menu tidak boleh kosong!"); return; }
+
+        let items = [];
+        rows.forEach(row => {
+            let nama = row.querySelector('.item-nama').value;
+            let harga = Number(row.querySelector('.item-harga').value) || 0;
+            let qty = Number(row.querySelector('.item-qty').value) || 0;
+            if(nama) {
+                items.push({ item: nama, harga: harga, qty: qty, total: (harga * qty) });
+            }
+        });
+
+        const calc = hitungEditOtomatis();
+
+        let payload = {
+            lokasi: roomOrTable,
+            tamu: guestName,
+            items: items,
+            subtotal: calc.subtotal,
+            service: calc.serviceCharge,
+            tax: calc.taxCharge,
+            grandTotal: calc.grandTotal,
+            deposit: calc.depositAmount,
+            depositPercent: calc.depositPercent,
+            sisaBayar: calc.sisaBayar,
+            status: paymentStatus,
+            diningDate: diningDateVal,
+            hasService: calc.isServiceChecked,
+            hasTax: calc.isTaxChecked
+        };
+
+        fetch(`${FIREBASE_URL}standalone_restaurant_orders/${dateStr}/${key}.json`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+        })
+        .then(() => {
+            alert("Perubahan transaksi berhasil diperbarui!");
+            tutupModalEdit();
+            loadOrdersByDate();
+        });
+    }
+
+    function tutupModalEdit() {
+        document.getElementById('modalEdit').style.display = 'none';
+    }
+
+    function simpanBelanjaResto() {
+        const dateStr = document.getElementById('orderDate').value;
+        const nama = document.getElementById('expenseName').value;
+        const nominal = Number(document.getElementById('expenseAmount').value) || 0;
+        const note = document.getElementById('expenseNote').value || "-";
+
+        if (!dateStr) { alert("Pilih tanggal operasional!"); return; }
+        if (!nama || nominal <= 0) { alert("Harap isi nama barang dan nominal belanja dengan benar!"); return; }
+
+        let payload = {
+            nama: nama,
+            nominal: nominal,
+            catatan: note
+        };
+
+        fetch(`${FIREBASE_URL}restaurant_expenses/${dateStr}.json`, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        })
+        .then(() => {
+            alert("Pengeluaran belanja berhasil disimpan!");
+            document.getElementById('expenseName').value = "";
+            document.getElementById('expenseAmount').value = "";
+            document.getElementById('expenseNote').value = "";
+            loadExpensesByDate();
+        });
+    }
+
+    function loadExpensesByDate() {
+        const dateStr = document.getElementById('orderDate').value;
+        const container = document.getElementById('listExpenseHariIni');
+        if(!dateStr) return;
+
+        fetch(`${FIREBASE_URL}restaurant_expenses/${dateStr}.json`)
+        .then(res => res.json())
+        .then(data => {
+            if(!data) {
+                container.innerHTML = `<p style="text-align:center; color:#94a3b8; font-size:0.85rem; padding:20px;">Belum ada pengeluaran belanja hari ini.</p>`;
+                return;
+            }
+
+            let html = "";
+            let totalPengeluaran = 0;
+            Object.keys(data).forEach(key => {
+                let exp = data[key];
+                totalPengeluaran += exp.nominal;
+                html += `
+                    <div class="expense-list-item">
+                        <div class="action-buttons">
+                            <button class="btn-opt btn-delete" onclick="hapusBelanja('${dateStr}', '${key}')">🗑️ Hapus</button>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.9rem; padding-right:80px;">
+                            <span style="color:#dc2626;">🛒 ${exp.nama}</span>
+                            <span style="color:#b45309;">Rp ${exp.nominal.toLocaleString('id-ID')}</span>
+                        </div>
+                        <div class="order-meta">
+                            <span>Note: ${exp.catatan}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html = `<div style="background:#fee2e2; padding:8px 12px; border-radius:6px; font-weight:bold; color:#991b1b; margin-bottom:10px; font-size:0.9rem;">Total Belanja Hari Ini: Rp ${totalPengeluaran.toLocaleString('id-ID')}</div>` + html;
+            container.innerHTML = html;
+        });
+    }
+
+    function hapusBelanja(dateStr, key) {
+        if(!confirm("Hapus catatan belanja ini?")) return;
+        fetch(`${FIREBASE_URL}restaurant_expenses/${dateStr}/${key}.json`, { method: 'DELETE' })
+        .then(() => {
+            loadExpensesByDate();
+        });
+    }
+
     function hapusBonMurni(dateStr, key) {
         if(!confirm("Hapus permanen bon ini?")) return;
         fetch(`${FIREBASE_URL}standalone_restaurant_orders/${dateStr}/${key}.json`, { method: 'DELETE' })
         .then(() => {
             alert("Terhapus!");
-            loadOrdersAndActiveRooms();
+            loadAllData();
         });
     }
 
-    function cetakStrukNota(dateStr, key) {
+    function cetakDokumen(dateStr, key, type) {
         fetch(`${FIREBASE_URL}standalone_restaurant_orders/${dateStr}/${key}.json`)
         .then(res => res.json())
         .then(order => {
@@ -542,11 +821,39 @@
             if(order.status === 'unpaid') { statusCetak = "UNPAID / HUTANG"; stampClass = "stamp-unpaid"; }
             if(order.status === 'charge_room') { statusCetak = "CHARGE TO ROOM"; stampClass = "stamp-room"; }
 
-            // Logika sembunyikan baris jika tax/service nilainya 0 atau bernilai false
             let serviceRow = (order.service && order.service > 0) ? `<tr><td class="label">Service Charge (5%)</td><td class="val">Rp ${order.service.toLocaleString('id-ID')}</td></tr>` : '';
             let taxRow = (order.tax && order.tax > 0) ? `<tr><td class="label">PB1 / Tax (10%)</td><td class="val">Rp ${order.tax.toLocaleString('id-ID')}</td></tr>` : '';
+            
+            let percentLabel = (order.depositPercent && order.depositPercent > 0) ? ` (${order.depositPercent}%)` : '';
+            let depositRow = (order.deposit && order.deposit > 0) ? `
+                <tr class="deposit-row"><td class="label">Uang Muka / DP${percentLabel}</td><td class="val">Rp ${order.deposit.toLocaleString('id-ID')}</td></tr>
+                <tr class="sisa-row"><td class="label">SISA PEMBAYARAN</td><td class="val">Rp ${(order.sisaBayar || 0).toLocaleString('id-ID')}</td></tr>
+            ` : '';
 
-            // Render Invoice Premium A4
+            let docTitle = (type === 'invoice') ? "INVOICE" : "BILL / RECEIPT";
+            
+            let bankInfoBox = (type === 'invoice') ? `
+                <div class="payment-info-box">
+                    <div class="payment-info-title">💳 INFORMASI REKENING PEMBAYARAN:</div>
+                    <table style="width: 100%; font-size: 8.5pt; margin-bottom: 6px;">
+                        <tr>
+                            <td style="width: 20%;"><b>Bank BCA</b></td>
+                            <td style="width: 80%;">: 0561608791</td>
+                        </tr>
+                        <tr>
+                            <td><b>Atas Nama</b></td>
+                            <td>: Rahmawati Rachman</td>
+                        </tr>
+                    </table>
+                    <div style="font-size: 8pt; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 5px; margin-top: 5px;">
+                        📌 <i>Mohon kirimkan bukti transfer deposit/pembayaran melalui WhatsApp (<b>081803624129</b>) atau Email (<b>tiwi.pondoksenaru@yahoo.com</b>) untuk verifikasi.</i>
+                    </div>
+                </div>
+            ` : '';
+
+            let tglMakanOnly = order.diningDate || (order.diningDateTime ? order.diningDateTime.split(' ')[0] : dateStr);
+            let diningRowCetak = `<tr><td class="label">Tanggal Makan</td><td class="value">: ${tglMakanOnly}</td></tr>`;
+
             pArea.innerHTML = `
                 <div class="invoice-wrapper">
                     <div class="stamp-badge ${stampClass}">${statusCetak}</div>
@@ -558,11 +865,11 @@
                             <div class="brand-address">
                                 Jl. Pariwisata Senaru, Kec. Bayan, Kabupaten Lombok Utara<br>
                                 Nusa Tenggara Barat (NTB) - Indonesia, 83354<br>
-                                📞 081803624129 | ✉️ info.pondoksenaru@yahoo.com
+                                📞 081803624129 | ✉️ tiwi.pondoksenaru@yahoo.com
                             </div>
                         </div>
                         <div class="invoice-title-side">
-                            <div class="invoice-title-text">BILL / RECEIPT</div>
+                            <div class="invoice-title-text">${docTitle}</div>
                             <div style="font-size: 9.5pt; margin-top: 5px; color:#475569;">Restoran Order</div>
                         </div>
                     </div>
@@ -572,12 +879,13 @@
                             <table>
                                 <tr><td class="label">Nama Tamu</td><td class="value">: ${order.tamu}</td></tr>
                                 <tr><td class="label">Meja / Kamar</td><td class="value">: ${order.lokasi}</td></tr>
+                                ${diningRowCetak}
                             </table>
                         </div>
                         <div class="invoice-meta-col">
                             <table>
-                                <tr><td class="label">Tanggal</td><td class="value">: ${dateStr}</td></tr>
-                                <tr><td class="label">Waktu Order</td><td class="value">: ${order.timestamp || '-'} Wita</td></tr>
+                                <tr><td class="label">Tanggal Tagihan</td><td class="value">: ${dateStr}</td></tr>
+                                <tr><td class="label">Tanggal Order</td><td class="value">: ${dateStr}</td></tr>
                             </table>
                         </div>
                     </div>
@@ -608,7 +916,10 @@
                             <td class="label">GRAND TOTAL</td>
                             <td class="val">Rp ${order.grandTotal.toLocaleString('id-ID')}</td>
                         </tr>
+                        ${depositRow}
                     </table>
+
+                    ${bankInfoBox}
 
                     <div class="signature-section">
                         <div class="signature-box">
