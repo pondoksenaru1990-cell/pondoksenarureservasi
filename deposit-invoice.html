@@ -223,19 +223,18 @@
     }
 
     function renderData() {
-        const rawData = localStorage.getItem('voucherPondokSenaru');
+        const rawData = localStorage.getItem('depositInvoicePondokSenaru') || localStorage.getItem('voucherPondokSenaru');
         if (!rawData) return;
         const data = JSON.parse(rawData);
 
-        // Hitung Durasi
         let nights = 1;
         if (data.checkIn && data.checkOut) {
-            const d1 = new Date(data.checkIn);
-            const d2 = new Date(data.checkOut);
+            const d1 = new Date(data.checkIn + "T00:00:00");
+            const d2 = new Date(data.checkOut + "T00:00:00");
             nights = Math.ceil((d2 - d1) / (1000 * 3600 * 24)) || 1;
         }
 
-        document.getElementById('invNo').innerText = "INV-" + (data.bookingId || Date.now().toString().slice(-6));
+        document.getElementById('invNo').innerText = data.nomor_inv || ("DEP-" + Date.now().toString().slice(-6));
         document.getElementById('invGuestName').innerText = data.nama_tamu || data.nama || "-";
         document.getElementById('invGuestContact').innerText = data.whatsapp || data.telepon || "-";
         document.getElementById('invGuestEmail').innerText = data.email || "-";
@@ -244,13 +243,11 @@
         document.getElementById('invCheckOut').innerText = data.checkOut || "-";
         document.getElementById('invDuration').innerText = `${nights} ${translations[currentLang].nightUnit}`;
 
-        // Tenggat Waktu (24 jam)
         const dueDate = new Date();
         dueDate.setDate(dueDate.getDate() + 1);
         const langLocale = currentLang === 'id' ? 'id-ID' : 'en-US';
         document.getElementById('invDueDate').innerText = dueDate.toLocaleDateString(langLocale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-        // Item Kamar & Hitung Biaya
         const tbody = document.getElementById('invRoomItemsBody');
         tbody.innerHTML = "";
         let totalSubtotal = 0;
@@ -260,23 +257,26 @@
             roomCount = data.items.length;
             data.items.forEach(item => {
                 let rate = Number(item.harga_kamar || item.harga) || 0;
-                totalSubtotal += (rate * nights);
+                let exQty = Number(item.exbed_qty || item.extraBedQty) || 0;
+                let exPrice = Number(item.exbed_price) || 150000;
+                let roomTotal = (rate + (exQty * exPrice)) * nights;
+                totalSubtotal += roomTotal;
+
+                let exbedNote = exQty > 0 ? `<br><small style="color:#b45309;">+ Extra Bed: ${exQty} Unit</small>` : "";
 
                 tbody.innerHTML += `
                     <tr>
-                        <td><b>${item.nama_kamar || item.kamar}</b></td>
-                        <td style="text-align: center;">${item.tipe_kamar || item.tipe || '-'}</td>
-                        <td style="text-align: right; font-weight:600;">Rp ${rate.toLocaleString('id-ID')} / ${currentLang === 'id' ? 'malam' : 'night'}</td>
+                        <td><b>${item.nama_kamar || item.kamar}</b>${exbedNote}</td>
+                        <td style="text-align: center;">${item.tipe_kamar || item.tipe || 'Standard/Superior'}</td>
+                        <td style="text-align: right; font-weight:600;">Rp ${roomTotal.toLocaleString('id-ID')} / ${nights} ${currentLang === 'id' ? 'malam' : 'nights'}</td>
                     </tr>
                 `;
             });
         }
 
-        // Jumlah Tamu
         let adult = (data.paxAdult && data.paxAdult > 0) ? data.paxAdult : (roomCount * 2 || 2);
         document.getElementById('invPax').innerText = `${adult} ${translations[currentLang].adultUnit}`;
 
-        // Skema DP 50%
         let dpTarget = totalSubtotal * 0.5;
         let remaining = totalSubtotal - dpTarget;
 
@@ -291,3 +291,6 @@
 </script>
 </body>
 </html>
+```[cite: 10]
+
+Silakan beri tahu jika file deposit invoice ini sudah pas, dan kita akan lanjut ke **`invoice.html`** berikutnya.

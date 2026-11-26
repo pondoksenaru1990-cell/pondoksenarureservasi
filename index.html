@@ -11,7 +11,6 @@
     <meta name="apple-mobile-web-app-title" content="Pondok Senaru">
     <link class="apple-touch-icon" href="icon-192.png">
 
-    <!-- Memasukkan Pustaka SheetJS untuk Export Excel -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <style>
@@ -95,7 +94,6 @@
         .panel-header-title { font-size: 1.1rem; color: var(--primary-color); font-weight: 700; margin-top: 0; margin-bottom: 12px; border-bottom: 2px solid #edf2f7; padding-bottom: 8px; }
         .section-group-header { background: #ebf4ff; color: var(--primary-color); padding: 10px; font-weight: bold; font-size: 0.85rem; border-radius: 6px; margin-top: 5px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
         
-        /* CSS Tombol Cetak */
         .btn-print-group-selected { background: #dd6b20; color: white; border: none; padding: 6px 12px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 0.8rem; text-align: center; }
         .btn-print-group-selected:hover { background: #c05621; }
 
@@ -119,6 +117,7 @@
         .card-left { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
         .card-guest-name { font-size: 0.95rem; font-weight: 700; color: #1a202c; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
         .card-meta-text { font-size: 0.8rem; color: #4a5568; }
+        .card-exbed-badge { font-size: 0.78rem; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; padding: 3px 8px; border-radius: 4px; display: inline-block; width: fit-content; font-weight: 600; margin-top: 2px; }
         .card-notes { font-size: 0.78rem; color: #2d3748; background: #fffaf0; padding: 6px 10px; border-left: 3px solid #dd6b20; margin-top: 4px; border-radius: 4px; }
         
         .card-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 120px; }
@@ -173,7 +172,7 @@
 <div class="calendar-wrapper">
     <div class="calendar-nav-bar">
         <button class="btn-nav-arrow" onclick="changeMonth(-1)">◀</button>
-        <h2 id="calendarTitle">Loading...</h2>
+        <h2 id="calendarTitle">Memuat Kalender...</h2>
         <button class="btn-nav-arrow" onclick="changeMonth(1)">▶</button>
     </div>
 
@@ -196,12 +195,6 @@
 </div>
 
 <script>
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js');
-        });
-    }
-
     const FIREBASE_URL = "https://kalender-8a7b2-default-rtdb.firebaseio.com/";
     let globalFirebaseData = {};
     let currentFocusDate = new Date();
@@ -221,11 +214,26 @@
 
     window.onload = function() {
         initDropdowns();
+        
+        // 1. Ambil cache lokal seketika agar kalender langsung tampil tanpa macet di tulisan "Loading..."
+        let localCache = localStorage.getItem('cachedFirebaseBookings');
+        if (localCache) {
+            try {
+                globalFirebaseData = JSON.parse(localCache);
+            } catch(e) {
+                globalFirebaseData = {};
+            }
+        }
+
         const urlParams = new URLSearchParams(window.location.search);
         const paramDate = urlParams.get('date');
+        
         if(paramDate) {
-            currentFocusDate = new Date(paramDate);
+            let parts = paramDate.split('-');
+            currentFocusDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
             updateDropdownSelectors();
+            buildCleanCalendar();
+            selectDateRow(paramDate);
             fetchDataAndSelect(paramDate);
         } else {
             goToToday();
@@ -248,6 +256,7 @@
         const m = parseInt(document.getElementById('quickMonth').value);
         const y = parseInt(document.getElementById('quickYear').value);
         currentFocusDate.setFullYear(y, m, 1);
+        buildCleanCalendar();
         syncData();
     }
 
@@ -255,24 +264,36 @@
         currentFocusDate = new Date();
         updateDropdownSelectors();
         let tStr = `${currentFocusDate.getFullYear()}-${String(currentFocusDate.getMonth() + 1).padStart(2, '0')}-${String(currentFocusDate.getDate()).padStart(2, '0')}`;
+        buildCleanCalendar();
+        selectDateRow(tStr);
         fetchDataAndSelect(tStr);
     }
 
     function fetchDataAndSelect(targetDate) {
-        fetch(`${FIREBASE_URL}bookings.json`)
+        // Gunakan AbortController untuk timeout fetch 6 detik agar tidak selamanya menggantung jika koneksi buruk
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+
+        fetch(`${FIREBASE_URL}bookings.json`, { signal: controller.signal })
         .then(res => res.json())
         .then(data => {
-            globalFirebaseData = data || {};
-            localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
+            clearTimeout(timeoutId);
+            if (data) {
+                globalFirebaseData = data;
+                localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
+            }
             buildCleanCalendar();
-            selectDateRow(targetDate);
+            if (targetDate) selectDateRow(targetDate);
         })
         .catch(err => {
-            console.warn("Koneksi gagal/offline. Mengalihkan ke data lokal...");
+            clearTimeout(timeoutId);
+            console.warn("Koneksi internet lambat/offline. Menggunakan data cache lokal.");
             let localCache = localStorage.getItem('cachedFirebaseBookings');
-            globalFirebaseData = localCache ? JSON.parse(localCache) : {};
+            if (localCache) {
+                globalFirebaseData = JSON.parse(localCache);
+            }
             buildCleanCalendar();
-            selectDateRow(targetDate);
+            if (targetDate) selectDateRow(targetDate);
         });
     }
 
@@ -280,17 +301,15 @@
         fetch(`${FIREBASE_URL}bookings.json`)
         .then(res => res.json())
         .then(data => {
-            globalFirebaseData = data || {};
-            localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
+            if (data) {
+                globalFirebaseData = data;
+                localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
+            }
             buildCleanCalendar();
             if(selectedDateStr) { selectDateRow(selectedDateStr); }
         })
         .catch(err => {
-            console.warn("Gagal sinkronisasi karena offline.");
-            let localCache = localStorage.getItem('cachedFirebaseBookings');
-            globalFirebaseData = localCache ? JSON.parse(localCache) : {};
-            buildCleanCalendar();
-            if(selectedDateStr) { selectDateRow(selectedDateStr); }
+            console.warn("Sinkronisasi latar belakang gagal.");
         });
     }
 
@@ -300,22 +319,23 @@
         document.getElementById("calendarTitle").innerText = `${indonesianMonths[month]} ${year}`;
         
         let gridContainer = document.getElementById("calendarGridBody");
-        gridContainer.innerHTML = "";
+        let cellsHTML = "";
 
         let firstDayIndex = new Date(year, month, 1).getDay();
         let totalDays = new Date(year, month + 1, 0).getDate();
+        let todayStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
 
         for (let i = 0; i < firstDayIndex; i++) {
-            gridContainer.innerHTML += `<div class="day-cell empty"></div>`;
+            cellsHTML += `<div class="day-cell empty"></div>`;
         }
 
         for (let day = 1; day <= totalDays; day++) {
             let dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-            let isToday = (dateStr === `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`) ? "today-highlight" : "";
+            let isToday = (dateStr === todayStr) ? "today-highlight" : "";
             let isFocused = (dateStr === selectedDateStr) ? "focus-highlight" : "";
 
             let bookedCount = 0;
-            if (globalFirebaseData[dateStr]) {
+            if (globalFirebaseData && globalFirebaseData[dateStr]) {
                 for (let r = 1; r <= 8; r++) {
                     if (globalFirebaseData[dateStr][`room_${r}`]?.status === "booked") bookedCount++;
                 }
@@ -326,16 +346,19 @@
                 statusHTML = `<div class="day-status-summary status-some-booked">🔒 ${bookedCount} Kmr</div>`;
             }
 
-            gridContainer.innerHTML += `
+            cellsHTML += `
                 <div class="day-cell ${isToday} ${isFocused}" id="cell_${dateStr}" onclick="selectDateRow('${dateStr}')">
                     <div class="day-number">${day}</div>
                     ${statusHTML}
                 </div>`;
         }
+        gridContainer.innerHTML = cellsHTML;
     }
 
     function changeMonth(dir) {
         currentFocusDate.setMonth(currentFocusDate.getMonth() + dir);
+        updateDropdownSelectors();
+        buildCleanCalendar();
         syncData();
     }
 
@@ -355,10 +378,9 @@
 
     function renderAppStyleReservations(dateStr) {
         const listContainer = document.getElementById('appStyleReservationContainer');
-        listContainer.innerHTML = "";
         let itemsList = [];
 
-        if (globalFirebaseData[dateStr]) {
+        if (globalFirebaseData && globalFirebaseData[dateStr]) {
             for (let r = 1; r <= 8; r++) {
                 let rKey = `room_${r}`;
                 let b = globalFirebaseData[dateStr][rKey];
@@ -391,18 +413,20 @@
                 let infoKamar = roomDetailsMapping[rKey];
                 
                 let hargaPokok = Number(b.harga) || 0;
-                let subExbed = (Number(b.extraBedQty) || 0) * (Number(b.extraBedPrice) || 0);
+                let exQty = Number(b.extraBedQty) || 0;
+                let exPrice = Number(b.extraBedPrice) || 150000;
+                let subExbed = exQty * exPrice;
                 let totalBill = hargaPokok + subExbed;
                 let depositPaid = Number(b.deposit) || 0;
-                let sisaUtang = b.method === "Invoice / Agent" ? totalBill : Math.max(0, totalBill - depositPaid);
+                let sisaUtang = (b.method === "Invoice" || b.method === "Invoice / Agent") ? totalBill : Math.max(0, totalBill - depositPaid);
                 
                 let statusBadge = sisaUtang > 0 ? 
                     `<div class="badge-finance badge-piutang"><span style="color:#c53030; font-weight:bold;">UTANG: Rp ${sisaUtang.toLocaleString('id-ID')}</span><br><small style="color:#718096;">Total: Rp ${totalBill.toLocaleString('id-ID')}</small></div>` : 
                     `<div class="badge-finance badge-lunas"><span style="color:#00a389; font-weight:bold;">LUNAS (Rp ${depositPaid.toLocaleString('id-ID')})</span><br><small style="color:#718096;">Total: Rp ${totalBill.toLocaleString('id-ID')}</small></div>`;
                 
                 let displayNotes = b.notes && b.notes !== "null" ? `<div class="card-notes"><b>📌 Catatan:</b> ${b.notes}</div>` : "";
+                let extraBedBadge = exQty > 0 ? `<div class="card-exbed-badge">🛏️ Extra Bed: ${exQty} Unit (Rp ${subExbed.toLocaleString('id-ID')})</div>` : "";
 
-                // --- TIMESTAMP DISIMPAN DI KANAN BAWAH (ELEGAN & MUTED GREY) ---
                 let timestampHTML = "";
                 if (b.updatedAt || b.createdAt) {
                     let rawTime = b.updatedAt || b.createdAt;
@@ -431,6 +455,7 @@
                                 </span>
                             </div>
                             <div class="card-meta-text">📅 ${b.checkInDate || dateStr} s/d ${b.checkOutDate || dateStr}</div>
+                            ${extraBedBadge}
                             ${displayNotes}
                         </div>
                         <div class="card-right">
@@ -456,18 +481,19 @@
 
     function renderRoomSelectorList() {
         const container = document.getElementById('roomSelectorContainer');
-        container.innerHTML = "";
+        let html = "";
         for (let r = 1; r <= 8; r++) {
             let rKey = `room_${r}`;
             let isBooked = globalFirebaseData[selectedDateStr]?.[rKey]?.status === "booked";
             let cardClass = isBooked ? "status-terisi" : "status-kosong";
             let labelStatus = isBooked ? `🔒 ${globalFirebaseData[selectedDateStr][rKey].nama}` : "🟢 Kosong";
-            container.innerHTML += `
+            html += `
                 <div class="room-select-card ${cardClass}" onclick="openFormEdit('${selectedDateStr}', '${rKey}')">
                     <span>Kamar ${r}</span>
                     <span style="font-size:0.75rem; font-weight:normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${labelStatus}</span>
                 </div>`;
         }
+        container.innerHTML = html;
     }
 
     function openFormNew(dateStr) {
@@ -484,9 +510,6 @@
         }
     });
 
-    // =========================================================================
-    // CETAK INVOICE TERPILIH (VERSI ASLI TANPA DIRUBAH)
-    // =========================================================================
     function printManualSelectedInvoice(dateStr) {
         let checkboxes = document.querySelectorAll('.manual-inv-select:checked');
         if (checkboxes.length === 0) { alert("Silakan centang terlebih dahulu kamar yang ingin dicetak!"); return; }
@@ -504,23 +527,7 @@
                 let totalKamarIni = subKamar + subExbed;
                 totalSemuaKamar += totalKamarIni;
 
-                let depositKamarIni = 0;
-                if (b.checkInDate && b.checkOutDate) {
-                    let start = new Date(b.checkInDate);
-                    let end = new Date(b.checkOutDate);
-                    
-                    for (let d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
-                        let loopDateStr = d.toISOString().split('T')[0];
-                        if (globalFirebaseData[loopDateStr] && globalFirebaseData[loopDateStr][rKey]) {
-                            let dataHariIni = globalFirebaseData[loopDateStr][rKey];
-                            if (dataHariIni.nama === b.nama) {
-                                depositKamarIni += (Number(dataHariIni.deposit) || 0);
-                            }
-                        }
-                    }
-                } else {
-                    depositKamarIni = Number(b.deposit) || 0;
-                }
+                let depositKamarIni = Number(b.deposit) || 0;
                 totalSemuaDeposit += depositKamarIni;
 
                 listKamarGabungan.push({
@@ -528,7 +535,7 @@
                     tipe_kamar: roomDetailsMapping[rKey].type,
                     harga_kamar: subKamar,
                     exbed_qty: Number(b.extraBedQty) || 0,
-                    exbed_price: subExbed,
+                    exbed_price: Number(b.extraBedPrice) || 150000,
                     total_kamar: totalKamarIni
                 });
             }
@@ -551,16 +558,13 @@
             total_harga: totalSemuaKamar, 
             deposit_harga: totalSemuaDeposit,
             metode_bayar: baseBooking.method || "Cash",
-            info_rekening: `Bank: ${baseBooking.bankNama}\nNo. Rekening: ${baseBooking.bankNomor}\nAtas Nama: ${baseBooking.bankPemilik}`
+            info_rekening: `Bank: ${baseBooking.bankNama || 'BCA (Bank Central Asia)'}\nNo. Rekening: ${baseBooking.bankNomor || '0561608791'}\nAtas Nama: ${baseBooking.bankPemilik || 'RAHMAWATI RACHMAN'}`
         };
 
         localStorage.setItem('invoicePondokSenaru', JSON.stringify(dataInvoice));
         window.open('invoice.html', '_blank');
     }
 
-    // =========================================================================
-    // FITUR: CETAK DEPOSIT INVOICE (RACHMAWATI)
-    // =========================================================================
     function printDepositInvoiceSelected(dateStr) {
         let checkboxes = document.querySelectorAll('.manual-inv-select:checked');
         if (checkboxes.length === 0) { alert("Silakan centang terlebih dahulu kamar yang ingin dicetak depositnya!"); return; }
@@ -586,7 +590,7 @@
                     tipe_kamar: roomDetailsMapping[rKey].type,
                     harga_kamar: subKamar,
                     exbed_qty: Number(b.extraBedQty) || 0,
-                    exbed_price: subExbed,
+                    exbed_price: Number(b.extraBedPrice) || 150000,
                     total_kamar: totalKamarIni
                 });
             }
@@ -603,6 +607,8 @@
             tanggal_inv: new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }),
             nama_tamu: baseBooking.nama || "Guest",
             whatsapp: baseBooking.kontak || "-",
+            email: baseBooking.email || "-",
+            paxAdult: baseBooking.paxAdult || 2,
             periode_stay: formattedStay,
             checkIn: baseBooking.checkInDate || dateStr,
             checkOut: baseBooking.checkOutDate || dateStr,
@@ -614,12 +620,9 @@
         };
 
         localStorage.setItem('depositInvoicePondokSenaru', JSON.stringify(dataDepositInvoice));
-        window.open('invoice_deposit.html', '_blank');
+        window.open('deposit-invoice.html', '_blank');
     }
 
-    // =========================================================================
-    // FITUR: CETAK VOUCHER TERPILIH (LENGKAP DENGAN PERBAIKAN RINCIAN BIAYA)
-    // =========================================================================
     function printManualSelectedVoucher(dateStr) {
         let checkboxes = document.querySelectorAll('.manual-inv-select:checked');
         if (checkboxes.length === 0) { alert("Silakan centang terlebih dahulu kamar yang ingin dicetak vouchernya!"); return; }
@@ -682,8 +685,15 @@
 
         let promises = [];
         checkboxes.forEach(cb => {
+            if (globalFirebaseData[dateStr]) {
+                delete globalFirebaseData[dateStr][cb.value];
+            }
             promises.push(fetch(`${FIREBASE_URL}bookings/${dateStr}/${cb.value}.json`, { method: 'DELETE' }));
         });
+
+        localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
+        buildCleanCalendar();
+        selectDateRow(dateStr);
 
         Promise.all(promises).then(() => {
             alert("Reservasi terpilih berhasil dihapus!");
@@ -691,9 +701,6 @@
         });
     }
 
-    // =========================================================================
-    // MASTER EXPORT EXCEL (VERSI ASLI TANPA DIRUBAH)
-    // =========================================================================
     function exportToExcelByMonth() {
         let year = currentFocusDate.getFullYear();
         let month = currentFocusDate.getMonth();
@@ -718,10 +725,10 @@
                 
                 if (b && b.status === "booked") {
                     let hargaKamarBase = Number(b.harga) || 0;
-                    let extraBedTotal = (Number(b.extraBedQty) || 0) * 150000;
+                    let extraBedTotal = (Number(b.extraBedQty) || 0) * (Number(b.extraBedPrice) || 150000);
                     let totalPokok = hargaKamarBase + extraBedTotal; 
                     let deposit = Number(b.deposit) || 0;
-                    let sisaTagihan = b.method === "Invoice / Agent" ? totalPokok : Math.max(0, totalPokok - deposit);
+                    let sisaTagihan = (b.method === "Invoice" || b.method === "Invoice / Agent") ? totalPokok : Math.max(0, totalPokok - deposit);
                     let statusBayar = sisaTagihan === 0 ? "LUNAS" : "DEPOSIT/PIUTANG";
                     let nomorInv = b.nomor_inv || `INV-${dateStr.replace(/-/g,'')}-${r}`;
 
@@ -775,7 +782,6 @@
                     });
                 }
             }
-            
             rowsData.push({});
         }
 

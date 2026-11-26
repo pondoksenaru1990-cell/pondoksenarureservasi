@@ -8,7 +8,6 @@
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; margin: 0; padding: 30px; background: #fff; }
         .invoice-box { max-width: 800px; margin: auto; border: 1px solid #e2e8f0; padding: 30px; border-radius: 8px; position: relative; overflow: hidden; }
         
-        /* DESAIN KOP BARU YANG LENGKAP & ELEGAN */
         .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #003580; padding-bottom: 20px; margin-bottom: 25px; }
         .logo-side { max-width: 60%; }
         .logo-side h1 { margin: 0; color: #003580; font-size: 2.1rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
@@ -28,7 +27,6 @@
         .items-table th { background: #003580; color: white; text-align: left; padding: 12px 10px; font-weight: 600; }
         .items-table td { padding: 12px 10px; border-bottom: 1px solid #e2e8f0; }
         
-        /* TERBILANG BOX */
         .terbilang-box { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 12px; border-radius: 6px; margin-bottom: 25px; font-size: 0.85rem; font-style: italic; color: #475569; }
         .terbilang-box b { font-style: normal; color: #003580; }
 
@@ -42,7 +40,6 @@
         
         .transfer-notice { margin-top: 10px; padding: 8px 12px; background: #fffaf0; border-left: 3px solid #dd6b20; color: #dd6b20; font-weight: 600; font-size: 0.8rem; border-radius: 4px; display: inline-block; white-space: normal; }
         
-        /* DIGITAL STAMP PAID */
         .stamp-paid { display: none; position: absolute; top: 12%; right: 8%; border: 4px double #2e855a; color: #2e855a; font-size: 2.2rem; font-weight: 900; padding: 8px 25px; transform: rotate(-12deg); border-radius: 8px; opacity: 0.85; letter-spacing: 3px; background-color: rgba(255, 255, 255, 0.8); box-shadow: 0 0 8px rgba(0,0,0,0.05); z-index: 10; text-transform: uppercase; }
 
         .signature-container { display: flex; justify-content: space-between; margin-top: 50px; font-size: 0.9rem; page-break-inside: avoid; position: relative; z-index: 5; }
@@ -69,7 +66,7 @@
 
 <div class="no-print">
     <button class="btn-lang" onclick="toggleLanguage()" id="langBtn">🇬🇧 Change to English</button>
-    <button class="btn-print" onclick="window.print()">𖨨 Cetak Dokumen / Save PDF</button>
+    <button class="btn-print" onclick="window.print()">🖨️ Cetak Dokumen / Save PDF</button>
 </div>
 
 <div class="invoice-box">
@@ -301,7 +298,6 @@
         const data = globalInvoiceData;
         const lang = dictionary[currentLanguage];
 
-        // 1. Set Label Bahasa Statis & Kop Terjemahan
         document.getElementById('langBtn').innerText = lang.btnLang;
         document.getElementById('lblPropertyType').innerText = lang.lblPropertyType;
         document.getElementById('lblGuestName').innerText = lang.lblGuestName;
@@ -325,43 +321,33 @@
         document.getElementById('lblStatusBayar').innerText = lang.lblStatusBayar;
         document.getElementById('lblTerbilang').innerText = lang.lblTerbilang;
 
-        // Hitung Otomatis Selisih Hari / Lama Menginap
         let nights = 1;
         if (data.checkIn && data.checkOut) {
-            const date1 = new Date(data.checkIn);
-            const date2 = new Date(data.checkOut);
+            const date1 = new Date(data.checkIn + "T00:00:00");
+            const date2 = new Date(data.checkOut + "T00:00:00");
             const timeDiff = date2.getTime() - date1.getTime();
             nights = Math.ceil(timeDiff / (1000 * 3600 * 24));
             if (nights <= 0) nights = 1; 
         }
 
-        // 2. Pasang Data Dinamis dari LocalStorage
-        document.getElementById('invNumber').innerText = data.nomor_inv;
-        document.getElementById('invDate').innerText = lang.invDate + ": " + data.tanggal_inv;
-        document.getElementById('guestName').innerText = data.nama_tamu;
-        document.getElementById('guestWhatsapp').innerText = data.whatsapp;
+        document.getElementById('invNumber').innerText = data.nomor_inv || "INV-000000";
+        document.getElementById('invDate').innerText = lang.invDate + ": " + (data.tanggal_inv || "-");
+        document.getElementById('guestName').innerText = data.nama_tamu || "-";
+        document.getElementById('guestWhatsapp').innerText = data.whatsapp || "-";
         document.getElementById('stayPeriod').innerText = `${nights} ${lang.nightLabel}`;
-        document.getElementById('ioDates').innerText = `${data.checkIn} s/d ${data.checkOut}`;
+        document.getElementById('ioDates').innerText = `${data.checkIn || '-'} s/d ${data.checkOut || '-'}`;
         
-        // --- DETEKSI PINTAR UNTUK METODE PEMBAYARAN RESERVASI ---
-        let detectedMethod = data.metode_bayar || data.metode_pembayaran || data.metodePembayaran || data.payment_method || data.payment_type || "";
-        
-        if (detectedMethod && detectedMethod.trim() !== "" && detectedMethod !== "-") {
-            document.getElementById('payMethod').innerText = detectedMethod;
-        } else {
-            document.getElementById('payMethod').innerText = "Tunai / Transfer Bank";
-        }
+        let detectedMethod = data.metode_bayar || data.metode_pembayaran || "Tunai / Transfer Bank";
+        document.getElementById('payMethod').innerText = detectedMethod;
 
-        // Info Rekening Dinamis Aman (Menyesuaikan masa transisi rekening baru)
         if (data.info_rekening && data.info_rekening.trim() !== "" && data.info_rekening !== "-") {
             document.getElementById('bankDetails').innerText = data.info_rekening;
         } else {
-            document.getElementById('bankDetails').innerText = "Kontak Kasir/Resepsionis untuk nomor rekening terbaru aktif.";
+            document.getElementById('bankDetails').innerText = "Bank: BCA\nNo. Rekening: 0561608791\nAtas Nama: RAHMAWATI RACHMAN";
         }
 
-        document.getElementById('guestSignName').innerText = data.nama_tamu;
+        document.getElementById('guestSignName').innerText = data.nama_tamu || "Guest";
 
-        // 3. Render Daftar Item Kamar
         const tbody = document.getElementById('invoiceItemsBody');
         tbody.innerHTML = "";
 
@@ -371,7 +357,7 @@
             data.items.forEach(item => {
                 let hargaKamarPerMalam = Number(item.harga_kamar) || 0;
                 let qtyExbed = Number(item.exbed_qty) || 0;
-                let hargaExbedPerUnit = Number(item.exbed_price) || 0;
+                let hargaExbedPerUnit = Number(item.exbed_price) || 150000;
                 
                 let totalSewaKamarKalkulasi = hargaKamarPerMalam * nights;
                 let totalExtraBedKalkulasi = (qtyExbed * hargaExbedPerUnit) * nights;
@@ -393,7 +379,6 @@
             });
         }
 
-        // 4. Kalkulasi Keuangan Akhir & Logika Transformasi Dokumen Resmi (Invoice vs Receipt)
         let depositHarga = Number(data.deposit_harga) || 0;
         let sisaTagihan = Math.max(0, akumulasiTotalHargaSemuaKamar - depositHarga);
 
@@ -401,36 +386,28 @@
         document.getElementById('depositPaid').innerText = "- Rp " + depositHarga.toLocaleString('id-ID');
         
         if (sisaTagihan === 0) {
-            // JIKA LUNAS -> Berubah Menjadi Kuitansi Sah
             document.getElementById('docTitle').innerText = lang.titleReceipt;
             document.getElementById('remainingBalance').innerText = lang.lunasStatus;
             document.getElementById('remainingBalance').style.color = "#2e855a";
             
             document.getElementById('docStatusBadge').innerText = lang.lunasStatus;
             document.getElementById('docStatusBadge').style.color = "#2e855a";
-            
-            // Tampilkan Stempel PAID Digital
             document.getElementById('stampPaid').style.display = "block";
 
-            // Terbilang mengambil total lunas yang dibayarkan
             if (currentLanguage === "ID") {
                 document.getElementById('terbilangTeks').innerText = terbilangIndonesia(akumulasiTotalHargaSemuaKamar);
             } else {
                 document.getElementById('terbilangTeks').innerText = terbilangEnglish(akumulasiTotalHargaSemuaKamar);
             }
         } else {
-            // JIKA BELUM LUNAS -> Tetap sebagai Invoice Tagihan
             document.getElementById('docTitle').innerText = lang.titleInvoice;
             document.getElementById('remainingBalance').innerText = "Rp " + sisaTagihan.toLocaleString('id-ID');
             document.getElementById('remainingBalance').style.color = "#e63946";
             
             document.getElementById('docStatusBadge').innerText = lang.statusBelumLunas;
             document.getElementById('docStatusBadge').style.color = "#dd6b20";
-            
-            // Sembunyikan Stempel PAID Digital
             document.getElementById('stampPaid').style.display = "none";
 
-            // Terbilang mengambil sisa tagihan yang harus dibayar
             if (currentLanguage === "ID") {
                 document.getElementById('terbilangTeks').innerText = terbilangIndonesia(sisaTagihan);
             } else {
