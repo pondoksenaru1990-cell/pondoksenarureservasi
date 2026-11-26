@@ -149,7 +149,7 @@
                 <span id="subTotal">Rp 0</span>
             </div>
             <div class="total-row deposit-row">
-                <span id="lblDeposit">Uang Muka / Deposit (DP)</span>
+                <span id="lblDeposit">Total Terbayar / Pelunasan</span>
                 <span id="depositPaid">- Rp 0</span>
             </div>
             <div class="total-row sisa-row">
@@ -199,7 +199,7 @@
             lblPayInfo: "Informasi Pembayaran / Transfer:",
             transferNotice: "📌 Dokumen ini sah sebagai bukti pembayaran resmi yang diterbitkan oleh manajemen Pondok Senaru.",
             lblSubtotal: "Subtotal Pokok",
-            lblDeposit: "Uang Muka / Deposit (DP)",
+            lblDeposit: "Total Terbayar / Pelunasan",
             lblRemaining: "Sisa Tagihan",
             lblPrepared: "Diterima Oleh,",
             lblStaff: "Kasir / Staf Hotel",
@@ -214,7 +214,7 @@
             lblTerbilang: "Terbilang:",
             titleInvoice: "INVOICE (TAGIHAN)",
             titleReceipt: "RECEIPT / KUITANSI RESMI",
-            statusBelumLunas: "BELUM LUNAS (DEPOSIT)"
+            statusBelumLunas: "BELUM LUNAS"
         },
         EN: {
             btnLang: "🇮🇩 Ubah ke Bhs. Indonesia",
@@ -229,7 +229,7 @@
             lblPayInfo: "Payment & Bank Transfer Information:",
             transferNotice: "📌 This document is valid as an official payment receipt issued by Pondok Senaru management.",
             lblSubtotal: "Room Subtotal",
-            lblDeposit: "Down Payment / Deposit (DP)",
+            lblDeposit: "Total Paid / Balance Settled",
             lblRemaining: "Remaining Balance",
             lblPrepared: "Prepared by,",
             lblStaff: "Hotel Cashier / Staff",
@@ -244,34 +244,37 @@
             lblTerbilang: "Amount in Words:",
             titleInvoice: "INVOICE",
             titleReceipt: "OFFICIAL RECEIPT",
-            statusBelumLunas: "PARTIALLY PAID (DEPOSIT)"
+            statusBelumLunas: "PARTIALLY PAID"
         }
     };
 
-    function terbilangIndonesia(angka) {
-        angka = Math.floor(Math.abs(angka));
+    function terbilangIndonesia(nilai) {
+        let angka = Math.floor(Math.abs(nilai));
         if (angka === 0) return "Nol Rupiah";
-        const angkaSatuan = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+
+        const huruf = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
         
-        function konversi(n) {
+        function toWords(n) {
             n = Math.floor(n);
-            if (n < 12) return " " + angkaSatuan[n];
-            if (n < 20) return konversi(n - 10) + " Belas";
-            if (n < 100) return konversi(Math.floor(n / 10)) + " Puluh" + konversi(n % 10);
-            if (n < 200) return " Seratus" + konversi(n - 100);
-            if (n < 1000) return konversi(Math.floor(n / 100)) + " Ratus" + konversi(n % 100);
-            if (n < 2000) return " Seribu" + konversi(n - 1000);
-            if (n < 1000000) return konversi(Math.floor(n / 1000)) + " Ribu" + konversi(n % 1000);
-            if (n < 1000000000) return konversi(Math.floor(n / 1000000)) + " Juta" + konversi(n % 1000000);
-            if (n < 1000000000000) return konversi(Math.floor(n / 1000000000)) + " Miliar" + konversi(n % 1000000000);
+            if (n < 12) return " " + huruf[n];
+            if (n < 20) return toWords(n - 10) + " Belas";
+            if (n < 100) return toWords(Math.floor(n / 10)) + " Puluh" + toWords(n % 10);
+            if (n < 200) return " Seratus" + toWords(n - 100);
+            if (n < 1000) return toWords(Math.floor(n / 100)) + " Ratus" + toWords(n % 100);
+            if (n < 2000) return " Seribu" + toWords(n - 1000);
+            if (n < 1000000) return toWords(Math.floor(n / 1000)) + " Ribu" + toWords(n % 1000);
+            if (n < 1000000000) return toWords(Math.floor(n / 1000000)) + " Juta" + toWords(n % 1000000);
+            if (n < 1000000000000) return toWords(Math.floor(n / 1000000000)) + " Miliar" + toWords(n % 1000000000);
             return "";
         }
-        return konversi(angka).trim().replace(/\s+/g, ' ') + " Rupiah";
+        
+        return toWords(angka).trim().replace(/\s+/g, ' ') + " Rupiah";
     }
 
     function terbilangEnglish(amount) {
         amount = Math.floor(Math.abs(amount));
         if (amount === 0) return "Zero Rupiah";
+        
         const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
         const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 
@@ -369,7 +372,7 @@
 
                 akumulasiTotalHargaSemuaKamar += totalPerKamarKalkulasi;
 
-                let exbedText = qtyExbed > 0 ? `${qtyExed} Unit × Rp ${hargaExbedPerUnit.toLocaleString('id-ID')}` : "-";
+                let exbedText = qtyExbed > 0 ? `${qtyExbed} Unit × Rp ${hargaExbedPerUnit.toLocaleString('id-ID')}` : "-";
                 
                 tbody.innerHTML += `
                     <tr>
@@ -384,19 +387,24 @@
         }
 
         let depositHarga = Number(data.deposit_harga) || 0;
+        let methodLower = detectedMethod.toLowerCase();
         
-        // Pengecekan cerdas status lunas: 
-        // Jika deposit sama dengan atau melebihi total tagihan, ATAU status dari form menunjukkan lunas/cash/edc full
+        // Perbaikan Mutlak: Jika status sudah LUNAS di sistem/kalender atau metode EDC/Cash penuh, 
+        // pastikan total yang terbayar (depositPaid) tampil sejumlah Subtotal Pokok (menyeluruh).
         let isFullyPaid = (depositHarga >= akumulasiTotalHargaSemuaKamar) || 
                           (data.status_lunas === true) || 
                           (data.lunas === true) || 
-                          (detectedMethod.toLowerCase().includes("lunas")) ||
-                          (depositHarga === 0 && akumulasiTotalHargaSemuaKamar === 0);
+                          methodLower.includes("edc") || 
+                          methodLower.includes("lunas") || 
+                          methodLower.includes("cash") || 
+                          methodLower.includes("tunai") ||
+                          (depositHarga === 0 && akumulasiTotalHargaSemuaKamar > 0);
 
-        let sisaTagihan = isFullyPaid ? 0 : Math.max(0, akumulasiTotalHargaSemuaKamar - depositHarga);
+        let totalSudahTerbayar = isFullyPaid ? akumulasiTotalHargaSemuaKamar : depositHarga;
+        let sisaTagihan = Math.max(0, akumulasiTotalHargaSemuaKamar - totalSudahTerbayar);
 
         document.getElementById('subTotal').innerText = "Rp " + akumulasiTotalHargaSemuaKamar.toLocaleString('id-ID');
-        document.getElementById('depositPaid').innerText = "- Rp " + depositHarga.toLocaleString('id-ID');
+        document.getElementById('depositPaid').innerText = "- Rp " + totalSudahTerbayar.toLocaleString('id-ID');
         
         if (sisaTagihan === 0) {
             document.getElementById('docTitle').innerText = lang.titleReceipt;
