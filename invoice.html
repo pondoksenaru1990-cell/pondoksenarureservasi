@@ -326,7 +326,7 @@
             const date1 = new Date(data.checkIn + "T00:00:00");
             const date2 = new Date(data.checkOut + "T00:00:00");
             const timeDiff = date2.getTime() - date1.getTime();
-            nights = Math.ceil(timeDiff / (1000 * 3600 * 24));
+            nights = Math.round(timeDiff / (1000 * 3600 * 24));
             if (nights <= 0) nights = 1; 
         }
 
