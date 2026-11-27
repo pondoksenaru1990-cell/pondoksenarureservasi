@@ -297,7 +297,7 @@
             
             let totalItemPerMalam = subKamar + (exbedQty * exbedPrice);
             let totalKamar = totalItemPerMalam * calculatedNights;
-            totalSubtotalKamar = totalKamar;
+            totalSubtotalKamar += totalKamar;
 
             let exbedStr = exbedQty > 0 ? `${exbedQty} ${lang.unitText} (Rp ${exbedPrice.toLocaleString('id-ID')})` : '-';
 
@@ -316,7 +316,7 @@
 
         document.getElementById('vPaxInfo').innerText = `${adult} ${lang.adultText}, ${child} ${lang.childText}`;
 
-        let depositPaid = Number(globalData.deposit || globalData.dp || 0) || 0;
+        let depositPaid = Number(globalData.deposit || globalData.dp || globalData.deposit_harga || 0) || 0;
         let finalTotal = totalSubtotalKamar;
         let sisa = Math.max(0, finalTotal - depositPaid);
 
@@ -366,4 +366,4 @@
 </script>
 </body>
 </html>
-```[cite: 1, 2]
+```[cite: 1, 2, 4]
