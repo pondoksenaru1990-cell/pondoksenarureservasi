@@ -126,7 +126,7 @@
     </table>
 
     <div class="billing-summary">
-        <div class="bill-flex"><span id="lblSubtotal">Subtotal Pokok Kamar:</span> <span id="vSubtotal">Rp 0</span></div>
+        <div class="bill-flex"><span id="lblSubtotal">Subtotal Pokok Kamar & ExBed:</span> <span id="vSubtotal">Rp 0</span></div>
         <div class="bill-flex paid"><span id="lblDepositPaid">Uang Muka / DP Terbayar:</span> <span id="vDepositPaid">Rp 0</span></div>
         <div class="bill-flex total"><span id="lblTotalBill">Total Biaya Reservasi:</span> <span id="vTotalBill">Rp 0</span></div>
         <div class="bill-flex due"><span id="lblRemainingDue">Pelunasan Saat Check-In:</span> <span id="vRemainingDue">Rp 0</span></div>
@@ -134,9 +134,7 @@
 
     <div class="policy-section">
         <div class="policy-title" id="lblPolicyTitle">📋 Kebijakan Check-In & Pembatalan (Hotel Terms & Conditions)</div>
-        <ul class="policy-list" id="lblPolicyList">
-            <!-- Teks kebijakan dimasukkan melalui JS sesuai bahasa aktif -->
-        </ul>
+        <ul class="policy-list" id="lblPolicyList"></ul>
     </div>
 
     <div class="footer">
@@ -150,7 +148,6 @@
     let globalData = {};
     let calculatedNights = 1;
 
-    // Kamus Bahasa (Dictionary)
     const translations = {
         id: {
             btnPrint: "𖨨 Cetak Voucher / Save PDF",
@@ -170,7 +167,7 @@
             thRoomType: "Tipe Kamar",
             thExBed: "Extra Bed",
             thRateNight: "Tarif / Malam",
-            subtotal: "Subtotal Pokok Kamar:",
+            subtotal: "Subtotal Pokok Kamar & ExBed:",
             depositPaid: "Uang Muka / DP Terbayar:",
             totalBill: "Total Biaya Reservasi:",
             remainingDue: "Pelunasan Saat Check-In:",
@@ -208,7 +205,7 @@
             thRoomType: "Room Type",
             thExBed: "Extra Bed",
             thRateNight: "Rate / Night",
-            subtotal: "Room Subtotal:",
+            subtotal: "Room & Extra Bed Subtotal:",
             depositPaid: "Deposit Paid:",
             totalBill: "Total Reservation Fee:",
             remainingDue: "Balance Due at Check-In:",
@@ -238,17 +235,17 @@
         }
         globalData = JSON.parse(rawData);
 
-        // Hitung Durasi Menginap
-        if (globalData.checkIn && globalData.checkOut) {
-            const d1 = new Date(globalData.checkIn);
-            const d2 = new Date(globalData.checkOut);
+        let checkInVal = globalData.checkInDate || globalData.checkIn || globalData.checkin;
+        let checkOutVal = globalData.checkOutDate || globalData.checkOut || globalData.checkout;
+
+        if (checkInVal && checkOutVal) {
+            const d1 = new Date(checkInVal);
+            const d2 = new Date(checkOutVal);
             const diff = d2.getTime() - d1.getTime();
             calculatedNights = Math.ceil(diff / (1000 * 3600 * 24)) || 1;
         }
 
-        // Tampilkan Data Dinamis
         renderVoucherData();
-        // Terapkan Bahasa Default (ID)
         switchLanguage('id');
     };
 
@@ -256,61 +253,71 @@
         const lang = translations[currentLang];
 
         document.getElementById('vResNo').innerText = globalData.nomor_res || globalData.no_reservasi || "RES-" + Date.now().toString().slice(-6);
-        document.getElementById('vGuestName').innerText = globalData.nama_tamu || globalData.nama || "Guest";
-        document.getElementById('vGuestContact').innerText = globalData.whatsapp || globalData.telepon || globalData.phone || "-";
+        document.getElementById('vGuestName').innerText = globalData.nama || globalData.nama_tamu || "Guest";
+        document.getElementById('vGuestContact').innerText = globalData.kontak || globalData.whatsapp || globalData.telepon || globalData.phone || "-";
         document.getElementById('vGuestEmail').innerText = globalData.email || "-";
-        document.getElementById('vPayMethod').innerText = globalData.metode_bayar || globalData.pembayaran || "Cash";
+        document.getElementById('vPayMethod').innerText = globalData.method || globalData.metode_bayar || globalData.pembayaran || "Cash";
 
-        document.getElementById('vCheckInDate').innerText = (globalData.checkIn || globalData.checkin || "-") + " (14:00 WITA)";
-        document.getElementById('vCheckOutDate').innerText = (globalData.checkOut || globalData.checkout || "-") + " (12:00 WITA)";
+        let checkInStr = globalData.checkInDate || globalData.checkIn || globalData.checkin || "-";
+        let checkOutStr = globalData.checkOutDate || globalData.checkOut || globalData.checkout || "-";
+
+        document.getElementById('vCheckInDate').innerText = checkInStr + " (14:00 WITA)";
+        document.getElementById('vCheckOutDate').innerText = checkOutStr + " (12:00 WITA)";
         document.getElementById('vDuration').innerText = `${calculatedNights} ${lang.nightText}`;
 
-        // 1. Render Item Kamar & Hitung Subtotal Murni seluruh kamar x durasi menginap
         const tbody = document.getElementById('vRoomItemsBody');
         tbody.innerHTML = "";
         let totalSubtotalKamar = 0;
-        let totalKamarCount = 0;
 
         if (globalData.items && globalData.items.length > 0) {
-            totalKamarCount = globalData.items.length;
             globalData.items.forEach(item => {
                 let subKamar = Number(item.harga_kamar || item.harga) || 0;
-                let totalKamar = subKamar * calculatedNights;
+                let exbedQty = Number(item.extraBedQty || item.exbed_qty || item.extra_bed || 0) || 0;
+                let exbedPrice = Number(item.extraBedPrice || 150000) || 0;
+                
+                let totalItemPerMalam = subKamar + (exbedQty * exbedPrice);
+                let totalKamar = totalItemPerMalam * calculatedNights;
                 totalSubtotalKamar += totalKamar;
 
-                let exbedQty = Number(item.exbed_qty || item.extra_bed) || 0;
-                let exbedStr = exbedQty > 0 ? `${exbedQty} ${lang.unitText}` : '-';
+                let exbedStr = exbedQty > 0 ? `${exbedQty} ${lang.unitText} (Rp ${exbedPrice.toLocaleString('id-ID')})` : '-';
 
                 tbody.innerHTML += `
                     <tr>
-                        <td><b>${item.nama_kamar || item.kamar}</b></td>
-                        <td style="text-align: center;">${item.tipe_kamar || item.tipe || '-'}</td>
+                        <td><b>${item.nama_kamar || item.kamar || "Kamar"}</b></td>
+                        <td style="text-align: center;">${item.tipe_kamar || item.tipe || 'Superior Double Bed'}</td>
                         <td style="text-align: center;">${exbedStr}</td>
                         <td style="text-align: right; font-weight:600;">Rp ${subKamar.toLocaleString('id-ID')} ${lang.perNightText}</td>
                     </tr>
                 `;
             });
         } else {
-            totalKamarCount = 1;
+            let subKamar = Number(globalData.harga) || 0;
+            let exbedQty = Number(globalData.extraBedQty || globalData.exbed_qty || 0) || 0;
+            let exbedPrice = Number(globalData.extraBedPrice || 150000) || 0;
+            
+            let totalItemPerMalam = subKamar + (exbedQty * exbedPrice);
+            let totalKamar = totalItemPerMalam * calculatedNights;
+            totalSubtotalKamar = totalKamar;
+
+            let exbedStr = exbedQty > 0 ? `${exbedQty} ${lang.unitText} (Rp ${exbedPrice.toLocaleString('id-ID')})` : '-';
+
+            tbody.innerHTML += `
+                <tr>
+                    <td><b>Pondok Senaru Cottage</b></td>
+                    <td style="text-align: center;">Superior Double Bed</td>
+                    <td style="text-align: center;">${exbedStr}</td>
+                    <td style="text-align: right; font-weight:600;">Rp ${subKamar.toLocaleString('id-ID')} ${lang.perNightText}</td>
+                </tr>
+            `;
         }
 
-        // 2. SINKRONISASI JUMLAH TAMU (Otomatis menyesuaikan jumlah kamar jika terdeteksi 2 dewasa)
-        let adult = globalData.paxAdult ?? globalData.pax_dewasa ?? globalData.dewasa ?? globalData.adult ?? null;
-        let child = globalData.paxChild ?? globalData.pax_anak ?? globalData.anak ?? globalData.child ?? 0;
-
-        if (adult !== null) {
-            if (totalKamarCount > 1 && adult <= 2) {
-                adult = adult * totalKamarCount; // 2 Dewasa x 2 Kamar = 4 Dewasa
-            }
-        } else {
-            adult = totalKamarCount * 2;
-        }
+        let adult = Number(globalData.paxAdult ?? globalData.dewasa ?? 2);
+        let child = Number(globalData.paxChild ?? globalData.anak ?? 0);
 
         document.getElementById('vPaxInfo').innerText = `${adult} ${lang.adultText}, ${child} ${lang.childText}`;
 
-        // 3. SINKRONISASI KEUANGAN (Total Biaya = Subtotal Seluruh Kamar)
-        let depositPaid = Number(globalData.deposit_harga || globalData.dp || globalData.deposit) || 0;
-        let finalTotal = totalSubtotalKamar; // Memakai total murni akumulasi kamar x malam (Rp 2.700.000)
+        let depositPaid = Number(globalData.deposit || globalData.dp || 0) || 0;
+        let finalTotal = totalSubtotalKamar;
         let sisa = Math.max(0, finalTotal - depositPaid);
 
         document.getElementById('vSubtotal').innerText = "Rp " + totalSubtotalKamar.toLocaleString('id-ID');
@@ -323,11 +330,9 @@
         currentLang = langKey;
         const lang = translations[langKey];
 
-        // Update Aktif Tombol
         document.getElementById('btnLangId').classList.toggle('active', langKey === 'id');
         document.getElementById('btnLangEn').classList.toggle('active', langKey === 'en');
 
-        // Update Label Halaman
         document.getElementById('lblBtnPrint').innerText = lang.btnPrint;
         document.getElementById('lblVoucherTitle').innerText = lang.voucherTitle;
         document.getElementById('lblWelcomeText').innerHTML = lang.welcomeText;
@@ -356,9 +361,9 @@
         document.getElementById('lblPolicyList').innerHTML = lang.policyList;
         document.getElementById('lblFooterLegal').innerText = lang.footerLegal;
 
-        // Render ulang data variabel yang bergantung pada string bahasa
         renderVoucherData();
     }
 </script>
 </body>
 </html>
+```[cite: 1, 2]
