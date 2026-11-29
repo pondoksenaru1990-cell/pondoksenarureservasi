@@ -53,6 +53,7 @@
         .btn-save { background: var(--primary-color); color: white; }
 
         .helper-hint { font-size: 0.72rem; color: #64748b; margin-top: 4px; }
+        .group-badge { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; font-weight: 600; margin-left: 8px; vertical-align: middle; }
 
         @media (min-width: 600px) {
             body { padding: 25px; }
@@ -72,8 +73,9 @@
     <a href="index.html" id="btnBackTop" class="btn-back-home">⬅ Kembali ke Kalender</a>
 
     <div class="main-form-area">
-        <div style="font-size: 1.2rem; font-weight: bold; color: var(--primary-color); margin-bottom: 15px;" id="modalActiveRoomLabel">
-            Form Alokasi Kamar
+        <div style="font-size: 1.2rem; font-weight: bold; color: var(--primary-color); margin-bottom: 15px;">
+            <span id="modalActiveRoomLabel">Form Alokasi Kamar</span>
+            <span id="groupBadgeInfo" class="group-badge" style="display:none;"></span>
         </div>
         
         <div class="modal-body-grid">
@@ -137,13 +139,13 @@
                 <div class="form-section-card">
                     <div class="section-title">💰 Keuangan & Skema Harga</div>
                     <div class="form-group" style="margin-bottom: 10px;">
-                        <label>Cara Input Pembayaran (Uang Masuk):</label>
+                        <label>Skema Input Uang Masuk (Deposit / Pelunasan):</label>
                         <select id="editPaymentMode" onchange="liveCalculateBilling()">
-                            <option value="per_night">Per Malam (Input langsung sesuai nominal yang diterima)</option>
-                            <option value="all_nights">Sekaligus Semua Malam (Dibagi rata ke tiap malam menginap)</option>
+                            <option value="all_nights">Total Keseluruhan Reservasi (Direkomendasikan - Dibagi merata otomatis)</option>
+                            <option value="per_night">Hanya Uang Masuk di Tanggal Terpilih Saja</option>
                         </select>
                         <div class="helper-hint" id="paymentModeHint">
-                            Tagihan dihitung otomatis sesuai malam dan kamar terpilih; uang masuk sesuai nominal yang diinput.
+                            Masukkan total uang yang sudah dibayarkan tamu untuk seluruh malam & kamar dalam reservasi ini.
                         </div>
                     </div>
                     <div class="grid-inputs-2" style="margin-bottom: 10px;">
@@ -152,13 +154,13 @@
                             <input type="number" id="editHargaKamar" oninput="liveCalculateBilling()">
                         </div>
                         <div class="form-group">
-                            <label id="labelDepositInput">Uang Masuk (Rp):</label>
+                            <label id="labelDepositInput">Total Uang Masuk (Rp):</label>
                             <input type="number" id="editDeposit" oninput="liveCalculateBilling()">
                         </div>
                     </div>
                     <div class="grid-inputs-3">
                         <div class="form-group">
-                            <label>Jumlah Extra Bed:</label>
+                            <label>Jumlah Extra Bed / Kamar:</label>
                             <input type="number" id="editExtraBedQty" value="0" oninput="liveCalculateBilling()">
                         </div>
                         <div class="form-group">
@@ -212,7 +214,7 @@
         </div>
         
         <div class="panel-footer-actions">
-            <button onclick="deleteBooking()" id="btnHapus" class="btn-action btn-delete">Hapus Booking</button>
+            <button onclick="deleteBooking()" id="btnHapus" class="btn-action btn-delete">Hapus Reservasi</button>
             <a href="index.html" id="btnBatal" class="btn-action btn-close">Batal</a>
             <button onclick="saveEditBooking()" id="btnSimpan" class="btn-action btn-save">Simpan Reservasi</button>
         </div>
@@ -223,7 +225,12 @@
     const FIREBASE_URL = "https://kalender-8a7b2-default-rtdb.firebaseio.com/";
     let globalFirebaseData = {};
     let selectedDateStr = "", selectedRoomKey = "";
+    let currentBookingGroupId = null;
     let isSubmitting = false;
+
+    function generateGroupId() {
+        return "GRP-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+    }
 
     function formatLocalDate(dateObj) {
         let y = dateObj.getFullYear();
@@ -274,62 +281,123 @@
         });
     };
 
+    // Helper untuk mendeteksi apakah 2 entri adalah bagian dari reservasi yang sama
+    function isSameBookingRecord(record, targetRecord) {
+        if (!record || !targetRecord) return false;
+        if (targetRecord.bookingGroupId && record.bookingGroupId) {
+            return record.bookingGroupId === targetRecord.bookingGroupId;
+        }
+        // Fallback untuk data lama yang belum punya bookingGroupId
+        return (
+            record.nama?.toLowerCase() === targetRecord.nama?.toLowerCase() &&
+            record.checkInDate === targetRecord.checkInDate &&
+            record.checkOutDate === targetRecord.checkOutDate
+        );
+    }
+
     function initFormValues() {
         const checkboxContainer = document.getElementById('multiRoomCheckboxes');
         checkboxContainer.innerHTML = "";
+        
+        let existingBooking = (selectedRoomKey && globalFirebaseData[selectedDateStr]?.[selectedRoomKey]) 
+            ? globalFirebaseData[selectedDateStr][selectedRoomKey] 
+            : null;
+
+        let detectedGroupRooms = new Set();
+        let accumulatedTotalDeposit = 0;
+
+        if (existingBooking) {
+            currentBookingGroupId = existingBooking.bookingGroupId || null;
+            
+            // Pindai seluruh tanggal dalam periode reservasi untuk menemukan semua kamar grup & total deposit
+            let cIn = getValidDateString(existingBooking.checkInDate || selectedDateStr);
+            let cOut = existingBooking.checkOutDate ? getValidDateString(existingBooking.checkOutDate) : cIn;
+            
+            let scanDate = new Date(cIn + "T00:00:00");
+            let endScan = new Date(cOut + "T00:00:00");
+            if (endScan <= scanDate) {
+                endScan = new Date(scanDate);
+                endScan.setDate(endScan.getDate() + 1);
+            }
+
+            while (scanDate < endScan) {
+                let dStr = formatLocalDate(scanDate);
+                for (let r = 1; r <= 8; r++) {
+                    let rK = `room_${r}`;
+                    let cellData = globalFirebaseData[dStr]?.[rK];
+                    if (isSameBookingRecord(cellData, existingBooking)) {
+                        detectedGroupRooms.add(rK);
+                        accumulatedTotalDeposit += (Number(cellData.deposit) || 0);
+                    }
+                }
+                scanDate.setDate(scanDate.getDate() + 1);
+            }
+        } else {
+            currentBookingGroupId = null;
+            if (selectedRoomKey) detectedGroupRooms.add(selectedRoomKey);
+        }
+
         for(let r=1; r<=8; r++) {
             let rK = `room_${r}`;
-            let checkedAttr = (rK === selectedRoomKey) ? "checked" : "";
+            let checkedAttr = detectedGroupRooms.has(rK) ? "checked" : "";
             checkboxContainer.innerHTML += `
                 <label class="multi-room-item"><input type="checkbox" value="${rK}" class="target-room-cb" onchange="liveCalculateBilling()" ${checkedAttr}> Kmr ${r}</label>
             `;
         }
 
-        if(selectedRoomKey) {
-            document.getElementById('modalActiveRoomLabel').innerText = `✏️ Pengaturan Kamar ${selectedRoomKey.replace('room_', '')}`;
-        } else {
-            document.getElementById('modalActiveRoomLabel').innerText = `➕ Form Reservasi Baru`;
-        }
+        if (existingBooking) {
+            document.getElementById('modalActiveRoomLabel').innerText = `✏️ Edit Reservasi`;
+            if (detectedGroupRooms.size > 1) {
+                let badge = document.getElementById('groupBadgeInfo');
+                badge.style.display = "inline-block";
+                badge.innerText = `Grup ${detectedGroupRooms.size} Kamar`;
+            } else {
+                document.getElementById('groupBadgeInfo').style.display = "none";
+            }
 
-        if (selectedRoomKey && globalFirebaseData[selectedDateStr]?.[selectedRoomKey]) {
-            let b = globalFirebaseData[selectedDateStr][selectedRoomKey];
             document.getElementById('btnHapus').style.display = "inline-block";
-            document.getElementById('editNamaTamu').value = b.nama || "";
-            document.getElementById('editHargaKamar').value = b.harga || 0;
-            document.getElementById('editExtraBedQty').value = b.extraBedQty || 0;
-            document.getElementById('editExtraBedPrice').value = b.extraBedPrice || 150000;
-            document.getElementById('editDeposit').value = b.deposit || 0;
-            document.getElementById('editPaymentMode').value = "per_night";
-            document.getElementById('editMethod').value = b.method || "Cash";
-            document.getElementById('editKontakTamu').value = b.kontak || "";
-            document.getElementById('editEmailTamu').value = b.email || "";
-            document.getElementById('editCheckIn').value = getValidDateString(b.checkInDate || selectedDateStr);
+            document.getElementById('editNamaTamu').value = existingBooking.nama || "";
+            document.getElementById('editHargaKamar').value = existingBooking.harga || 0;
+            document.getElementById('editExtraBedQty').value = existingBooking.extraBedQty || 0;
+            document.getElementById('editExtraBedPrice').value = existingBooking.extraBedPrice || 150000;
             
-            if (b.checkOutDate) {
-                document.getElementById('editCheckOut').value = getValidDateString(b.checkOutDate);
+            // Otomatis gunakan mode all_nights dan tampilkan total deposit akumulasi
+            document.getElementById('editPaymentMode').value = "all_nights";
+            document.getElementById('editDeposit').value = accumulatedTotalDeposit;
+            
+            document.getElementById('editMethod').value = existingBooking.method || "Cash";
+            document.getElementById('editKontakTamu').value = existingBooking.kontak || "";
+            document.getElementById('editEmailTamu').value = existingBooking.email || "";
+            document.getElementById('editCheckIn').value = getValidDateString(existingBooking.checkInDate || selectedDateStr);
+            
+            if (existingBooking.checkOutDate) {
+                document.getElementById('editCheckOut').value = getValidDateString(existingBooking.checkOutDate);
             } else {
                 let dIn = new Date(selectedDateStr + "T00:00:00");
                 dIn.setDate(dIn.getDate() + 1);
                 document.getElementById('editCheckOut').value = formatLocalDate(dIn);
             }
 
-            document.getElementById('editPaxAdult').value = b.paxAdult || 2;
-            document.getElementById('editPaxChild').value = b.paxChild || 0;
-            document.getElementById('editOpeStatus').value = b.status || "booked";
-            document.getElementById('editNotes').value = (b.notes === "null" ? "" : b.notes) || "";
-            document.getElementById('editBankNama').value = b.bankNama || "BCA (Bank Central Asia)";
-            document.getElementById('editBankNomor').value = b.bankNomor || "0561608791";
-            document.getElementById('editBankPemilik').value = b.bankPemilik || "RAHMAWATI RACHMAN";
+            document.getElementById('editPaxAdult').value = existingBooking.paxAdult || 2;
+            document.getElementById('editPaxChild').value = existingBooking.paxChild || 0;
+            document.getElementById('editOpeStatus').value = existingBooking.status || "booked";
+            document.getElementById('editNotes').value = (existingBooking.notes === "null" ? "" : existingBooking.notes) || "";
+            document.getElementById('editBankNama').value = existingBooking.bankNama || "BCA (Bank Central Asia)";
+            document.getElementById('editBankNomor').value = existingBooking.bankNomor || "0561608791";
+            document.getElementById('editBankPemilik').value = existingBooking.bankPemilik || "RAHMAWATI RACHMAN";
         } else {
+            document.getElementById('modalActiveRoomLabel').innerText = `➕ Form Reservasi Baru`;
+            document.getElementById('groupBadgeInfo').style.display = "none";
             document.getElementById('btnHapus').style.display = "none";
             document.getElementById('editNamaTamu').value = "";
             document.getElementById('editHargaKamar').value = 450000;
             document.getElementById('editExtraBedQty').value = 0;
             document.getElementById('editExtraBedPrice').value = 150000;
+            document.getElementById('editPaymentMode').value = "all_nights";
             document.getElementById('editDeposit').value = 0;
-            document.getElementById('editPaymentMode').value = "per_night";
             document.getElementById('editMethod').value = "Cash";
             document.getElementById('editKontakTamu').value = "";
+            document.getElementById('editEmailTamu').value = "";
             document.getElementById('editCheckIn').value = selectedDateStr;
 
             let dIn = new Date(selectedDateStr + "T00:00:00");
@@ -365,12 +433,10 @@
         let exQty = Number(document.getElementById('editExtraBedQty').value) || 0;
         let exPrice = Number(document.getElementById('editExtraBedPrice').value) || 150000;
         
-        // Tagihan tetap dihitung sesuai jumlah malam dan jumlah kamar terpilih
         let totalSewaKamar = hargaPerMalam * nights * roomMultiplier;
         let totalExBed = (exQty * exPrice) * nights * roomMultiplier;
         let totalBill = totalSewaKamar + totalExBed;
 
-        // Uang masuk tidak dikali jumlah kamar maupun jumlah malam
         let paidShown = depositInput;
         let sisa = Math.max(0, totalBill - paidShown);
 
@@ -378,13 +444,13 @@
             ? `📊 Kalkulasi Tagihan (${checkedRoomsCount} Kamar)`
             : `📊 Kalkulasi Tagihan (1 Kamar)`;
 
-        document.getElementById('labelDepositInput').innerText = (paymentMode === "per_night")
-            ? "Uang Masuk (Rp):"
-            : "Total Uang Masuk Semua Malam (Rp):";
+        document.getElementById('labelDepositInput').innerText = (paymentMode === "all_nights")
+            ? "Total Uang Masuk (Rp):"
+            : `Uang Masuk Khusus Tgl ${selectedDateStr} (Rp):`;
 
-        document.getElementById('paymentModeHint').innerText = (paymentMode === "per_night")
-            ? `Tagihan dihitung ${nights} mlm × ${roomMultiplier} kmr; uang masuk langsung sesuai input Rp ${paidShown.toLocaleString('id-ID')}.`
-            : `Mode Sekaligus: Total Rp ${paidShown.toLocaleString('id-ID')} dibagi rata ke ${nights} malam saat disimpan.`;
+        document.getElementById('paymentModeHint').innerText = (paymentMode === "all_nights")
+            ? `Total Rp ${paidShown.toLocaleString('id-ID')} akan didistribusikan secara otomatis ke ${nights} malam × ${roomMultiplier} kamar.`
+            : `Nominal Rp ${paidShown.toLocaleString('id-ID')} hanya akan dicatat pada tanggal ${selectedDateStr}.`;
 
         document.getElementById('liveRoomPrice').innerText = "Rp " + totalSewaKamar.toLocaleString('id-ID') + ` (${nights} mlm × ${roomMultiplier} kmr)`;
         document.getElementById('liveExtraBedPrice').innerText = "Rp " + totalExBed.toLocaleString('id-ID');
@@ -410,11 +476,13 @@
         if (new Date(checkOutVal + "T00:00:00") <= new Date(checkInVal + "T00:00:00")) { alert("Tanggal Check-Out harus setelah Check-In!"); return; }
 
         let depositInput = Number(document.getElementById('editDeposit').value) || 0;
+        let activeGroupId = currentBookingGroupId || generateGroupId();
 
         let payload = {
+            bookingGroupId: activeGroupId,
             nama: document.getElementById('editNamaTamu').value.trim() || "Guest",
             harga: Number(document.getElementById('editHargaKamar').value) || 0,
-            deposit: depositInput,
+            deposit: 0, // Diisi per sel di bawah
             extraBedQty: Number(document.getElementById('editExtraBedQty').value) || 0,
             extraBedPrice: Number(document.getElementById('editExtraBedPrice').value) || 150000,
             method: document.getElementById('editMethod').value,
@@ -432,16 +500,14 @@
             updatedAt: new Date().toISOString()
         };
 
-        let oldGuestName = "";
-        let oldCheckIn = payload.checkInDate;
-        let oldCheckOut = payload.checkOutDate;
-        if (selectedRoomKey && globalFirebaseData[selectedDateStr]?.[selectedRoomKey]) {
-            let oldData = globalFirebaseData[selectedDateStr][selectedRoomKey];
-            oldGuestName = oldData.nama || "";
-            if (oldData.checkInDate) oldCheckIn = oldData.checkInDate;
-            if (oldData.checkOutDate) oldCheckOut = oldData.checkOutDate;
-        }
+        let existingOriginalRecord = (selectedRoomKey && globalFirebaseData[selectedDateStr]?.[selectedRoomKey]) 
+            ? globalFirebaseData[selectedDateStr][selectedRoomKey] 
+            : null;
 
+        let oldCheckIn = existingOriginalRecord?.checkInDate || payload.checkInDate;
+        let oldCheckOut = existingOriginalRecord?.checkOutDate || payload.checkOutDate;
+
+        // 1. Cek Bentrok Kamar Menggunakan ID Grup (Aman dari kesamaan nama tamu)
         let startCheck = new Date(payload.checkInDate + "T00:00:00");
         let endCheck = new Date(payload.checkOutDate + "T00:00:00");
         let isConflict = false;
@@ -451,12 +517,12 @@
         while (currentCheck < endCheck) {
             let loopDateStr = formatLocalDate(currentCheck);
             selectedRooms.forEach(rKey => {
-                let existingBooking = globalFirebaseData[loopDateStr]?.[rKey];
-                if (existingBooking && (existingBooking.status === "booked" || existingBooking.status === "CheckedIn" || existingBooking.status === "hold")) {
-                    let isSelfBooking = (oldGuestName !== "" && existingBooking.nama.toLowerCase() === oldGuestName.toLowerCase());
-                    if (!isSelfBooking) {
+                let cellBooking = globalFirebaseData[loopDateStr]?.[rKey];
+                if (cellBooking && (cellBooking.status === "booked" || cellBooking.status === "CheckedIn" || cellBooking.status === "hold")) {
+                    let isOwnRecord = existingOriginalRecord ? isSameBookingRecord(cellBooking, existingOriginalRecord) : false;
+                    if (!isOwnRecord) {
                         isConflict = true;
-                        conflictDetails += `• Kamar ${rKey.replace('room_','')} pada ${loopDateStr} (Tamu: ${existingBooking.nama})\n`;
+                        conflictDetails += `• Kamar ${rKey.replace('room_','')} pada ${loopDateStr} (Tamu: ${cellBooking.nama})\n`;
                     }
                 }
             });
@@ -464,7 +530,7 @@
         }
 
         if (isConflict) {
-            alert(`⚠️ PENDAFTARAN DITOLAK (BENTROK)!\nKamar berikut sudah terisi pada tanggal tersebut:\n\n${conflictDetails}`);
+            alert(`⚠️ PENDAFTARAN DITOLAK (BENTROK)!\nKamar berikut sudah terisi oleh tamu lain pada tanggal tersebut:\n\n${conflictDetails}`);
             return;
         }
 
@@ -474,19 +540,21 @@
         btnSimpan.innerText = "⏳ Menyimpan...";
 
         let patchUpdates = {};
-
         let existingPerNightMap = {};
-        if (oldGuestName !== "") {
+
+        // 2. Bersihkan catatan lama milik grup reservasi ini (jika sedang mode edit)
+        if (existingOriginalRecord) {
             let minTime = Math.min(startCheck.getTime(), new Date(oldCheckIn + "T00:00:00").getTime());
             let maxTime = Math.max(endCheck.getTime(), new Date(oldCheckOut + "T00:00:00").getTime());
             let scanDate = new Date(minTime);
             let scanEnd = new Date(maxTime);
+            
             while (scanDate < scanEnd) {
                 let loopDateStr = formatLocalDate(scanDate);
                 for (let r = 1; r <= 8; r++) {
                     let rK = `room_${r}`;
                     let checkEx = globalFirebaseData[loopDateStr]?.[rK];
-                    if (checkEx && checkEx.nama.toLowerCase() === oldGuestName.toLowerCase()) {
+                    if (isSameBookingRecord(checkEx, existingOriginalRecord)) {
                         if (!existingPerNightMap[loopDateStr]) existingPerNightMap[loopDateStr] = {};
                         existingPerNightMap[loopDateStr][rK] = Number(checkEx.deposit) || 0;
                         patchUpdates[`${loopDateStr}/${rK}`] = null;
@@ -497,40 +565,43 @@
             }
         }
 
+        // 3. Hitung Distribusi Deposit Secara Presisi (Semua Malam x Semua Kamar Terpilih)
         let nightsCount = Math.max(1, Math.round((endCheck.getTime() - startCheck.getTime()) / (1000 * 3600 * 24)));
-        let baseAllNights = Math.floor(depositInput / nightsCount);
-        let remAllNights = depositInput % nightsCount;
+        let totalSlotCount = nightsCount * selectedRooms.length;
+        let baseSlotDeposit = Math.floor(depositInput / totalSlotCount);
+        let remSlotDeposit = depositInput % totalSlotCount;
 
         let writeDate = new Date(startCheck);
-        let nightIndex = 0;
+        let slotIndex = 0;
+        
         while (writeDate < endCheck) {
             let loopDateStr = formatLocalDate(writeDate);
             if (!globalFirebaseData[loopDateStr]) globalFirebaseData[loopDateStr] = {};
 
-            selectedRooms.forEach(rKey => {
-                let nightDeposit = 0;
+            selectedRooms.forEach((rKey, rIdx) => {
+                let cellDeposit = 0;
                 if (paymentMode === "all_nights") {
-                    nightDeposit = baseAllNights + (nightIndex === 0 ? remAllNights : 0);
+                    cellDeposit = baseSlotDeposit + (slotIndex === 0 ? remSlotDeposit : 0);
                 } else {
-                    if (loopDateStr === selectedDateStr) {
-                        nightDeposit = depositInput;
+                    if (loopDateStr === selectedDateStr && rIdx === 0) {
+                        cellDeposit = depositInput;
                     } else if (existingPerNightMap[loopDateStr]?.[rKey] !== undefined) {
-                        nightDeposit = existingPerNightMap[loopDateStr][rKey];
+                        cellDeposit = existingPerNightMap[loopDateStr][rKey];
                     } else {
-                        nightDeposit = 0;
+                        cellDeposit = 0;
                     }
                 }
 
-                let nightPayload = {
+                let cellPayload = {
                     ...payload,
-                    deposit: nightDeposit
+                    deposit: cellDeposit
                 };
 
-                patchUpdates[`${loopDateStr}/${rKey}`] = nightPayload;
-                globalFirebaseData[loopDateStr][rKey] = nightPayload;
+                patchUpdates[`${loopDateStr}/${rKey}`] = cellPayload;
+                globalFirebaseData[loopDateStr][rKey] = cellPayload;
+                slotIndex++;
             });
             writeDate.setDate(writeDate.getDate() + 1);
-            nightIndex++;
         }
 
         localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
@@ -549,23 +620,59 @@
     }
 
     function deleteBooking() {
-        if(!confirm("Hapus pesanan ini?")) return;
+        let existingOriginalRecord = (selectedRoomKey && globalFirebaseData[selectedDateStr]?.[selectedRoomKey]) 
+            ? globalFirebaseData[selectedDateStr][selectedRoomKey] 
+            : null;
+
+        if (!existingOriginalRecord) return;
+
+        let deleteAllGroup = confirm(
+            "Hapus SELURUH rangkaian reservasi tamu ini (semua malam & kamar dalam grup)?\n\n" +
+            "• Klik OK untuk menghapus seluruh reservasi.\n" +
+            "• Klik Batal jika tidak jadi menghapus."
+        );
+
+        if (!deleteAllGroup) return;
+
         const btnHapus = document.getElementById('btnHapus');
         btnHapus.disabled = true;
         btnHapus.innerText = "⏳ Menghapus...";
 
-        if (globalFirebaseData[selectedDateStr]) {
-            delete globalFirebaseData[selectedDateStr][selectedRoomKey];
-            localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
+        let patchDeletes = {};
+        let cIn = getValidDateString(existingOriginalRecord.checkInDate || selectedDateStr);
+        let cOut = existingOriginalRecord.checkOutDate ? getValidDateString(existingOriginalRecord.checkOutDate) : cIn;
+
+        let scanDate = new Date(cIn + "T00:00:00");
+        let endScan = new Date(cOut + "T00:00:00");
+        if (endScan <= scanDate) {
+            endScan = new Date(scanDate);
+            endScan.setDate(endScan.getDate() + 1);
         }
 
-        fetch(`${FIREBASE_URL}bookings/${selectedDateStr}/${selectedRoomKey}.json`, { method: 'DELETE' }).then(() => { 
+        while (scanDate < endScan) {
+            let dStr = formatLocalDate(scanDate);
+            for (let r = 1; r <= 8; r++) {
+                let rK = `room_${r}`;
+                let cellData = globalFirebaseData[dStr]?.[rK];
+                if (isSameBookingRecord(cellData, existingOriginalRecord)) {
+                    patchDeletes[`${dStr}/${rK}`] = null;
+                    if (globalFirebaseData[dStr]) delete globalFirebaseData[dStr][rK];
+                }
+            }
+            scanDate.setDate(scanDate.getDate() + 1);
+        }
+
+        localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
+
+        fetch(`${FIREBASE_URL}bookings.json`, { 
+            method: 'PATCH',
+            body: JSON.stringify(patchDeletes)
+        }).then(() => { 
+            window.location.href = `index.html?date=${selectedDateStr}`;
+        }).catch(() => {
             window.location.href = `index.html?date=${selectedDateStr}`;
         });
     }
 </script>
 </body>
 </html>
-```[cite: 2]
-
-Silakan simpan ulang `form.html` dan coba tes lagi.
