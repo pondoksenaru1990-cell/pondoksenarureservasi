@@ -389,16 +389,11 @@
         let depositHarga = Number(data.deposit_harga) || 0;
         let methodLower = detectedMethod.toLowerCase();
         
-        // Perbaikan Mutlak: Jika status sudah LUNAS di sistem/kalender atau metode EDC/Cash penuh, 
-        // pastikan total yang terbayar (depositPaid) tampil sejumlah Subtotal Pokok (menyeluruh).
+        // Logika diperbaiki agar tidak otomatis melunaskan piutang
         let isFullyPaid = (depositHarga >= akumulasiTotalHargaSemuaKamar) || 
                           (data.status_lunas === true) || 
                           (data.lunas === true) || 
-                          methodLower.includes("edc") || 
-                          methodLower.includes("lunas") || 
-                          methodLower.includes("cash") || 
-                          methodLower.includes("tunai") ||
-                          (depositHarga === 0 && akumulasiTotalHargaSemuaKamar > 0);
+                          methodLower.includes("lunas");
 
         let totalSudahTerbayar = isFullyPaid ? akumulasiTotalHargaSemuaKamar : depositHarga;
         let sisaTagihan = Math.max(0, akumulasiTotalHargaSemuaKamar - totalSudahTerbayar);
