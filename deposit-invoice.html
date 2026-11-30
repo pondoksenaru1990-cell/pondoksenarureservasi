@@ -4,14 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Deposit Invoice - Pondok Senaru</title>
+    <!-- Library html2canvas untuk mengubah dokumen menjadi gambar -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #2d3748; margin: 0; padding: 25px; background: #f8fafc; }
-        .invoice-box { max-width: 800px; margin: auto; border: 1px solid #cbd5e1; padding: 30px; border-radius: 12px; background: #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #2d3748; margin: 0; padding: 15px; background: #e2e8f0; }
         
-        .top-bar { display: flex; justify-content: space-between; align-items: center; max-width: 800px; margin: 0 auto 15px auto; }
-        .lang-switch button { background: #e2e8f0; border: none; padding: 6px 12px; font-weight: 600; cursor: pointer; border-radius: 4px; font-size: 0.85rem; color: #475569; }
+        /* Kotak Utama Deposit Invoice (Hanya area ini yang akan dipotret jadi gambar) */
+        .invoice-box { width: 100%; max-width: 800px; margin: auto; border: 1px solid #cbd5e1; padding: 30px; border-radius: 12px; background: #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        
+        .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; max-width: 800px; margin: 0 auto 15px auto; flex-wrap: wrap; }
+        .action-right { display: flex; gap: 8px; flex-wrap: wrap; }
+        .lang-switch { display: flex; gap: 4px; background: #cbd5e1; padding: 4px; border-radius: 6px; }
+        .lang-switch button { background: transparent; border: none; padding: 6px 12px; font-weight: 600; cursor: pointer; border-radius: 4px; font-size: 0.82rem; color: #475569; transition: all 0.2s; }
         .lang-switch button.active { background: #003580; color: #ffffff; }
+
+        .btn-wa { background: #25d366; color: white; border: none; padding: 10px 15px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-wa:hover { background: #1ebe57; }
+        .btn-print { background: #febb02; color: #1a202c; border: none; padding: 10px 18px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-print:hover { background: #e0a600; }
 
         .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px double #003580; padding-bottom: 18px; margin-bottom: 20px; }
         .logo-side h1 { margin: 0; color: #003580; font-size: 2rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -45,9 +56,6 @@
 
         .footer { text-align: center; margin-top: 25px; font-size: 0.78rem; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 15px; }
 
-        .btn-print { background: #003580; color: white; border: none; padding: 8px 18px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.88rem; transition: background 0.2s; }
-        .btn-print:hover { background: #002255; }
-
         @media print { 
             body { padding: 0; background: none; } 
             .invoice-box { border: none; padding: 0; max-width: 100%; box-shadow: none; } 
@@ -62,10 +70,13 @@
         <button id="btnID" class="active" onclick="setLanguage('id')">🇮🇩 Bahasa Indonesia</button>
         <button id="btnEN" onclick="setLanguage('en')">🇬🇧 English</button>
     </div>
-    <button class="btn-print" onclick="window.print()">🖨️ <span data-i18n="btnPrint">Cetak Tagihan / Save PDF</span></button>
+    <div class="action-right">
+        <button class="btn-wa" id="btnSendImageWA" onclick="downloadImageAndSendWA()">📱 Kirim Gambar ke WA Resepsionis</button>
+        <button class="btn-print" onclick="window.print()">🖨️ <span data-i18n="btnPrint">Cetak Tagihan / Save PDF</span></button>
+    </div>
 </div>
 
-<div class="invoice-box">
+<div class="invoice-box" id="captureArea">
     <div class="header">
         <div class="logo-side">
             <h1>Pondok Senaru</h1>
@@ -143,6 +154,7 @@
 
 <script>
     let currentLang = 'id';
+    let globalDepositData = {};
 
     const translations = {
         id: {
@@ -226,6 +238,7 @@
         const rawData = localStorage.getItem('depositInvoicePondokSenaru') || localStorage.getItem('voucherPondokSenaru');
         if (!rawData) return;
         const data = JSON.parse(rawData);
+        globalDepositData = data;
 
         let nights = 1;
         if (data.checkIn && data.checkOut) {
@@ -288,9 +301,74 @@
     window.onload = function() {
         renderData();
     };
+
+    // Fungsi Render Gambar dengan Mengunci Lebar 800px dan Skala Tinggi agar Sempurna di HP
+    async function downloadImageAndSendWA() {
+        const btn = document.getElementById('btnSendImageWA');
+        const originalText = btn.innerText;
+        btn.innerText = "⏳ Memproses Dokumen...";
+        btn.disabled = true;
+
+        try {
+            const captureElement = document.getElementById('captureArea');
+            
+            // Render gambar dengan skala tajam dan lebar fix 800px
+            const canvas = await html2canvas(captureElement, {
+                scale: 2,
+                width: 800,
+                windowWidth: 800,
+                useCORS: true,
+                backgroundColor: "#ffffff"
+            });
+
+            const invNum = document.getElementById('invNo')?.innerText || globalDepositData?.nomor_inv || "DEP-PondokSenaru";
+            const rawGuest = globalDepositData?.nama_tamu || globalDepositData?.nama || "Tamu";
+            const guestName = rawGuest.replace(/[^a-zA-Z0-9]/g, '_');
+            const fileName = `${invNum}_${guestName}.png`;
+            const pesanPengantar = `Halo Resepsionis, berikut lampiran Deposit Invoice *${invNum}* atas nama *${rawGuest}* untuk dicek ulang. 🙏`;
+
+            canvas.toBlob(async (blob) => {
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                // Coba gunakan Web Share API untuk HP
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: `Deposit Invoice ${invNum}`,
+                            text: pesanPengantar
+                        });
+                        btn.innerText = originalText;
+                        btn.disabled = false;
+                        return;
+                    } catch (shareErr) {
+                        console.log("Share dibatalkan:", shareErr);
+                    }
+                }
+
+                // Fallback: Unduh otomatis + Buka WhatsApp Resepsionis
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = URL.createObjectURL(blob);
+                link.click();
+
+                const noResepsionis = "6281803624129";
+                const waUrl = `https://wa.me/${noResepsionis}?text=${encodeURIComponent(pesanPengantar + "\n\n(File gambar dokumen telah diunduh, silakan lampirkan gambar tersebut di chat ini)")}`;
+
+                setTimeout(() => {
+                    window.open(waUrl, '_blank');
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }, 500);
+
+            }, 'image/png');
+
+        } catch (error) {
+            alert("Gagal memproses dokumen: " + error.message);
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+    }
 </script>
 </body>
 </html>
-```[cite: 10]
-
-Silakan beri tahu jika file deposit invoice ini sudah pas, dan kita akan lanjut ke **`invoice.html`** berikutnya.

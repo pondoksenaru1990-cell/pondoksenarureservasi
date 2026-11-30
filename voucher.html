@@ -4,9 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Booking Confirmation Voucher - Pondok Senaru</title>
+    <!-- Library html2canvas untuk mengubah dokumen menjadi gambar -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #2d3748; margin: 0; padding: 25px; background: #f8fafc; }
-        .voucher-box { max-width: 800px; margin: auto; border: 1px solid #cbd5e1; padding: 30px; border-radius: 10px; background: #ffffff; position: relative; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #2d3748; margin: 0; padding: 15px; background: #e2e8f0; }
+        
+        /* Kontainer Tombol Di Luar Area Cetak/Capture */
+        .no-print { display: flex; justify-content: space-between; align-items: center; gap: 8px; max-width: 800px; margin: 0 auto 15px auto; flex-wrap: wrap; }
+        .action-right { display: flex; gap: 8px; flex-wrap: wrap; }
+        
+        .lang-switch-box { display: flex; gap: 5px; background: #cbd5e1; padding: 4px; border-radius: 6px; }
+        .btn-lang { background: transparent; border: none; padding: 6px 12px; font-weight: bold; font-size: 0.82rem; cursor: pointer; border-radius: 4px; color: #4a5568; transition: all 0.2s; }
+        .btn-lang.active { background: #003580; color: white; }
+        
+        .btn-wa { background: #25d366; color: white; border: none; padding: 10px 15px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-wa:hover { background: #1ebe57; }
+        .btn-print { background: #febb02; color: #1a202c; border: none; padding: 10px 18px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-print:hover { background: #e0a600; }
+
+        /* Kotak Utama Voucher (Hanya area ini yang akan dipotret jadi gambar) */
+        .voucher-box { width: 100%; max-width: 800px; margin: auto; border: 1px solid #cbd5e1; padding: 30px; border-radius: 10px; background: #ffffff; position: relative; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
         
         /* KOP HEADER BERBINTANG */
         .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px double #003580; padding-bottom: 18px; margin-bottom: 20px; }
@@ -47,15 +65,6 @@
 
         .footer { text-align: center; margin-top: 25px; font-size: 0.78rem; color: #718096; border-top: 1px solid #e2e8f0; padding-top: 12px; }
 
-        /* ACTION BUTTONS & LANGUAGE SWITCH */
-        .no-print { display: flex; justify-content: space-between; align-items: center; max-width: 800px; margin: 0 auto 15px auto; }
-        .lang-switch-box { display: flex; gap: 5px; background: #e2e8f0; padding: 4px; border-radius: 6px; }
-        .btn-lang { background: transparent; border: none; padding: 6px 12px; font-weight: bold; font-size: 0.8rem; cursor: pointer; border-radius: 4px; color: #4a5568; transition: all 0.2s; }
-        .btn-lang.active { background: #003580; color: white; }
-        
-        .btn-print { background: #febb02; color: #1a202c; border: none; padding: 10px 20px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
-        .btn-print:hover { background: #e0a600; }
-
         @media print { 
             body { padding: 0; background: none; } 
             .voucher-box { border: none; padding: 0; max-width: 100%; box-shadow: none; } 
@@ -72,10 +81,13 @@
         <button class="btn-lang" id="btnLangEn" onclick="switchLanguage('en')">🇬🇧 English</button>
     </div>
     
-    <button class="btn-print" id="lblBtnPrint" onclick="window.print()">𖨨 Cetak Voucher / Save PDF</button>
+    <div class="action-right">
+        <button class="btn-wa" id="btnSendImageWA" onclick="downloadImageAndSendWA()">📱 Kirim Gambar ke WA Resepsionis</button>
+        <button class="btn-print" id="lblBtnPrint" onclick="window.print()">🖨️ Cetak Voucher / Save PDF</button>
+    </div>
 </div>
 
-<div class="voucher-box">
+<div class="voucher-box" id="captureArea">
     <div class="header">
         <div class="logo-side">
             <h1>Pondok Senaru</h1>
@@ -150,7 +162,7 @@
 
     const translations = {
         id: {
-            btnPrint: "𖨨 Cetak Voucher / Save PDF",
+            btnPrint: "🖨️ Cetak Voucher / Save PDF",
             voucherTitle: "CONFIRMATION VOUCHER",
             welcomeText: "<strong>Terima kasih atas pemesanan Anda!</strong> Voucher ini merupakan tanda bukti reservasi resmi. Harap tunjukkan voucher ini saat proses registrasi check-in.",
             guestInfoTitle: "👤 Informasi Tamu",
@@ -188,7 +200,7 @@
             guestText: "Tamu"
         },
         en: {
-            btnPrint: "𖨨 Print Voucher / Save PDF",
+            btnPrint: "🖨️ Print Voucher / Save PDF",
             voucherTitle: "BOOKING CONFIRMATION",
             welcomeText: "<strong>Thank you for your booking!</strong> This voucher serves as an official confirmation of your reservation. Please present this voucher upon check-in.",
             guestInfoTitle: "👤 Guest Details",
@@ -362,6 +374,74 @@
         document.getElementById('lblFooterLegal').innerText = lang.footerLegal;
 
         renderVoucherData();
+    }
+
+    // Fungsi Render Gambar dengan Mengunci Lebar 800px dan Skala Tinggi agar Sempurna di HP
+    async function downloadImageAndSendWA() {
+        const btn = document.getElementById('btnSendImageWA');
+        const originalText = btn.innerText;
+        btn.innerText = "⏳ Memproses Dokumen...";
+        btn.disabled = true;
+
+        try {
+            const captureElement = document.getElementById('captureArea');
+            
+            // Render gambar dengan skala tajam dan lebar fix 800px
+            const canvas = await html2canvas(captureElement, {
+                scale: 2,
+                width: 800,
+                windowWidth: 800,
+                useCORS: true,
+                backgroundColor: "#ffffff"
+            });
+
+            const resNum = document.getElementById('vResNo')?.innerText || globalData?.nomor_res || globalData?.no_reservasi || "RES-PondokSenaru";
+            const rawGuest = globalData?.nama || globalData?.nama_tamu || "Tamu";
+            const guestName = rawGuest.replace(/[^a-zA-Z0-9]/g, '_');
+            const fileName = `${resNum}_${guestName}.png`;
+            const pesanPengantar = `Halo Resepsionis, berikut lampiran Voucher Konfirmasi *${resNum}* atas nama *${rawGuest}* untuk dicek ulang. 🙏`;
+
+            canvas.toBlob(async (blob) => {
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                // Coba gunakan Web Share API untuk HP
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: `Voucher ${resNum}`,
+                            text: pesanPengantar
+                        });
+                        btn.innerText = originalText;
+                        btn.disabled = false;
+                        return;
+                    } catch (shareErr) {
+                        console.log("Share dibatalkan:", shareErr);
+                    }
+                }
+
+                // Fallback: Unduh otomatis + Buka WhatsApp Resepsionis
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = URL.createObjectURL(blob);
+                link.click();
+
+                const noResepsionis = "6281803624129";
+                const waUrl = `https://wa.me/${noResepsionis}?text=${encodeURIComponent(pesanPengantar + "\n\n(File gambar dokumen telah diunduh, silakan lampirkan gambar tersebut di chat ini)")}`;
+
+                setTimeout(() => {
+                    window.open(waUrl, '_blank');
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }, 500);
+
+            }, 'image/png');
+
+        } catch (error) {
+            alert("Gagal memproses dokumen: " + error.message);
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
     }
 </script>
 </body>
