@@ -4,75 +4,89 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice / Receipt - Pondok Senaru</title>
-    <!-- Library untuk mengubah tampilan HTML menjadi Gambar PNG -->
+    <!-- Library html2canvas untuk mengubah dokumen menjadi gambar -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; margin: 0; padding: 30px; background: #fff; }
-        .invoice-box { max-width: 800px; margin: auto; border: 1px solid #e2e8f0; padding: 30px; border-radius: 8px; position: relative; overflow: hidden; background: #fff; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #2d3748; margin: 0; padding: 15px; background: #e2e8f0; }
         
-        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #003580; padding-bottom: 20px; margin-bottom: 25px; }
-        .logo-side { max-width: 60%; }
-        .logo-side h1 { margin: 0; color: #003580; font-size: 2.1rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
-        .logo-side .property-type { margin: 2px 0 8px 0; font-size: 0.9rem; font-weight: 600; color: #dd6b20; text-transform: uppercase; letter-spacing: 1px; }
-        .logo-side .address-details { margin: 0; font-size: 0.8rem; color: #4a5568; line-height: 1.5; }
-        .logo-side .contact-details { margin: 6px 0 0 0; font-size: 0.8rem; color: #1a202c; font-weight: 500; }
+        /* Kontainer Tombol Di Luar Area Cetak/Capture */
+        .no-print { display: flex; justify-content: flex-end; gap: 8px; max-width: 800px; margin: 0 auto 15px auto; flex-wrap: wrap; }
+        .btn-print { background: #febb02; color: #1a202c; border: none; padding: 10px 18px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-print:hover { background: #e0a600; }
+        .btn-lang { background: #003580; color: white; border: none; padding: 10px 15px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-lang:hover { background: #002254; }
+        .btn-wa { background: #25d366; color: white; border: none; padding: 10px 15px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-wa:hover { background: #1ebe57; }
+
+        /* Kotak Utama Invoice (Hanya area ini yang akan dipotret jadi gambar) */
+        .invoice-box { width: 100%; max-width: 800px; margin: auto; border: 1px solid #cbd5e1; padding: 35px; border-radius: 10px; position: relative; overflow: hidden; background: #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
         
-        .inv-side { text-align: right; min-width: 35%; }
+        /* Header / Kop Surat */
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #003580; padding-bottom: 20px; margin-bottom: 22px; }
+        .logo-side { max-width: 58%; }
+        .logo-side h1 { margin: 0; color: #003580; font-size: 2rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+        .logo-side .property-type { margin: 2px 0 6px 0; font-size: 0.85rem; font-weight: 700; color: #dd6b20; text-transform: uppercase; letter-spacing: 1px; }
+        .logo-side .address-details { margin: 0; font-size: 0.8rem; color: #4a5568; line-height: 1.4; }
+        .logo-side .contact-details { margin: 6px 0 0 0; font-size: 0.8rem; color: #1a202c; font-weight: 600; }
+        
+        .inv-side { text-align: right; min-width: 38%; }
         .inv-side h2 { margin: 0; color: #003580; font-size: 1.8rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
         .inv-side .inv-meta { margin: 5px 0 0 0; font-size: 0.95rem; font-weight: bold; color: #2d3748; }
-        .inv-side .inv-date { margin: 3px 0 0 0; font-size: 0.85rem; color: #718096; }
+        .inv-side .inv-date { margin: 3px 0 0 0; font-size: 0.82rem; color: #718096; }
         
-        .details-table { width: 100%; margin-bottom: 25px; font-size: 0.9rem; }
-        .details-table td { padding: 6px 0; vertical-align: top; }
+        /* Tabel Detail Tamu */
+        .details-table { width: 100%; margin-bottom: 22px; font-size: 0.88rem; background: #f8fafc; padding: 12px 15px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .details-table td { padding: 5px 6px; vertical-align: top; }
         
-        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 0.9rem; }
-        .items-table th { background: #003580; color: white; text-align: left; padding: 12px 10px; font-weight: 600; }
-        .items-table td { padding: 12px 10px; border-bottom: 1px solid #e2e8f0; }
+        /* Tabel Item Kamar */
+        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 0.88rem; }
+        .items-table th { background: #003580; color: white; text-align: left; padding: 10px 12px; font-weight: 600; }
+        .items-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; }
         
-        .terbilang-box { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 12px; border-radius: 6px; margin-bottom: 25px; font-size: 0.85rem; font-style: italic; color: #475569; }
+        /* Kotak Terbilang */
+        .terbilang-box { background: #f8fafc; border: 1px dashed #94a3b8; padding: 10px 12px; border-radius: 6px; margin-bottom: 22px; font-size: 0.85rem; font-style: italic; color: #475569; }
         .terbilang-box b { font-style: normal; color: #003580; }
 
-        .summary-wrapper { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 20px; }
-        .payment-info { width: 52%; font-size: 0.85rem; color: #555; white-space: pre-line; line-height: 1.5; }
-        .totals-box { width: 43%; }
+        /* Ringkasan Pembayaran */
+        .summary-wrapper { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 25px; align-items: flex-start; }
+        .payment-info { width: 52%; font-size: 0.82rem; color: #475569; white-space: pre-line; line-height: 1.5; background: #fdf8f6; padding: 12px; border-radius: 6px; border: 1px solid #fed7d7; }
+        .totals-box { width: 44%; }
         .total-row { display: flex; justify-content: space-between; padding: 6px 0; }
         .total-row.deposit-row { color: #2e855a; font-weight: 600; }
         .total-row.sisa-row { border-top: 2px double #cbd5e1; font-weight: bold; font-size: 1.1rem; color: #e63946; padding-top: 8px; margin-top: 4px; }
         
-        .transfer-notice { margin-top: 10px; padding: 8px 12px; background: #fffaf0; border-left: 3px solid #dd6b20; color: #dd6b20; font-weight: 600; font-size: 0.8rem; border-radius: 4px; display: none; white-space: normal; }
+        .transfer-notice { margin-top: 8px; padding: 6px 10px; background: #fffaf0; border-left: 3px solid #dd6b20; color: #c05621; font-weight: 600; font-size: 0.78rem; border-radius: 4px; display: none; }
         
-        .stamp-paid { display: none; position: absolute; top: 12%; right: 8%; border: 4px double #2e855a; color: #2e855a; font-size: 2.2rem; font-weight: 900; padding: 8px 25px; transform: rotate(-12deg); border-radius: 8px; opacity: 0.85; letter-spacing: 3px; background-color: rgba(255, 255, 255, 0.8); box-shadow: 0 0 8px rgba(0,0,0,0.05); z-index: 10; text-transform: uppercase; }
+        /* Stempel Lunas */
+        .stamp-paid { display: none; position: absolute; top: 13%; right: 8%; border: 4px double #2e855a; color: #2e855a; font-size: 2.2rem; font-weight: 900; padding: 8px 22px; transform: rotate(-12deg); border-radius: 8px; opacity: 0.88; letter-spacing: 3px; background-color: rgba(255, 255, 255, 0.9); box-shadow: 0 4px 10px rgba(0,0,0,0.06); z-index: 10; text-transform: uppercase; }
 
-        .signature-container { display: flex; justify-content: space-between; margin-top: 50px; font-size: 0.9rem; page-break-inside: avoid; position: relative; z-index: 5; }
-        .signature-box { text-align: center; width: 220px; }
-        .signature-line { border-bottom: 1px solid #718096; width: 100%; margin-top: 65px; }
+        /* Tanda Tangan */
+        .signature-container { display: flex; justify-content: space-between; margin-top: 35px; font-size: 0.88rem; page-break-inside: avoid; position: relative; z-index: 5; }
+        .signature-box { text-align: center; width: 210px; }
+        .signature-line { border-bottom: 1px solid #718096; width: 100%; margin-top: 55px; }
         
-        .footer { text-align: center; margin-top: 40px; font-size: 0.8rem; color: #888; border-top: 1px solid #e2e8f0; padding-top: 15px; }
-        .tax-note { font-size: 0.75rem; color: #94a3b8; text-align: center; margin-top: 4px; }
-
-        .no-print { display: flex; justify-content: flex-end; gap: 10px; max-width: 800px; margin: 0 auto 15px auto; flex-wrap: wrap; }
-        .btn-print { background: #febb02; color: #1a202c; border: none; padding: 10px 20px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .btn-print:hover { background: #e0a600; }
-        .btn-lang { background: #003580; color: white; border: none; padding: 10px 15px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .btn-lang:hover { background: #002254; }
-        .btn-wa { background: #25d366; color: white; border: none; padding: 10px 15px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .btn-wa:hover { background: #1ebe57; }
+        /* Footer */
+        .footer { text-align: center; margin-top: 35px; font-size: 0.78rem; color: #718096; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+        .tax-note { font-size: 0.72rem; color: #94a3b8; text-align: center; margin-top: 3px; }
 
         @media print { 
             body { padding: 0; background: none; } 
-            .invoice-box { border: none; padding: 0; max-width: 100%; } 
+            .invoice-box { border: none; padding: 0; max-width: 100%; box-shadow: none; } 
             .no-print { display: none; } 
         }
     </style>
 </head>
 <body>
 
+<!-- Tombol Aksi di Luar Area Tangkapan Gambar -->
 <div class="no-print">
     <button class="btn-lang" onclick="toggleLanguage()" id="langBtn">🇬🇧 Change to English</button>
-    <button class="btn-wa" id="btnSendImageWA" onclick="downloadImageAndSendWA()">🖼️ Download Gambar & Kirim WA Resepsionis</button>
+    <button class="btn-wa" id="btnSendImageWA" onclick="downloadImageAndSendWA()">📱 Kirim Gambar ke WA Resepsionis</button>
     <button class="btn-print" onclick="window.print()">🖨️ Cetak Dokumen / Save PDF</button>
 </div>
 
+<!-- Area Dokumen yang Akan Dipotret dengan Lebar Terkunci 800px -->
 <div class="invoice-box" id="captureArea">
     <div class="stamp-paid" id="stampPaid">PAID / LUNAS</div>
 
@@ -126,10 +140,10 @@
         <thead>
             <tr>
                 <th id="thRoomDesc">Deskripsi Kamar</th>
-                <th style="text-align: right; width: 20%;" id="thRoomPrice">Harga Kamar / Malam</th>
-                <th style="text-align: center; width: 15%;" id="thDuration">Durasi</th>
-                <th style="text-align: center; width: 20%;">Extra Bed</th>
-                <th style="text-align: right; width: 25%;">Total</th>
+                <th style="text-align: right; width: 22%;" id="thRoomPrice">Harga Kamar / Malam</th>
+                <th style="text-align: center; width: 14%;" id="thDuration">Durasi</th>
+                <th style="text-align: center; width: 18%;">Extra Bed</th>
+                <th style="text-align: right; width: 22%;">Total</th>
             </tr>
         </thead>
         <tbody id="invoiceItemsBody"></tbody>
@@ -141,7 +155,7 @@
 
     <div class="summary-wrapper">
         <div class="payment-info">
-            <b style="color:#003580; font-size: 0.9rem;" id="lblPayInfo">Informasi Pembayaran / Transfer:</b><br>
+            <b style="color:#003580; font-size: 0.88rem;" id="lblPayInfo">Informasi Pembayaran / Transfer:</b><br>
             <span id="bankDetails">-</span>
             <div class="transfer-notice" id="transferNoticeBox">
                 📌 Dokumen ini sah sebagai bukti pembayaran resmi yang diterbitkan oleh manajemen Pondok Senaru.
@@ -168,14 +182,14 @@
             <p style="margin: 0; color: #4a5568;" id="lblPrepared">Prepared by,</p>
             <p style="margin: 5px 0 0 0; font-weight: bold; color: #1a202c;" id="lblStaff">Hotel Cashier / Staff</p>
             <div class="signature-line"></div>
-            <p style="margin: 5px 0 0 0; font-size: 0.8rem; color: #718096;">Pondok Senaru Auth. Sign</p>
+            <p style="margin: 5px 0 0 0; font-size: 0.78rem; color: #718096;">Pondok Senaru Auth. Sign</p>
         </div>
 
         <div class="signature-box">
             <p style="margin: 0; color: #4a5568;" id="lblAcknowledged">Acknowledged by,</p>
             <p style="margin: 5px 0 0 0; font-weight: bold; color: #1a202c;" id="lblGuestSignature">Guest Signature</p>
             <div class="signature-line"></div>
-            <p style="margin: 5px 0 0 0; font-size: 0.8rem; color: #718096; font-weight: 600;" id="guestSignName">-</p>
+            <p style="margin: 5px 0 0 0; font-size: 0.78rem; color: #718096; font-weight: 600;" id="guestSignName">-</p>
         </div>
     </div>
 
@@ -436,18 +450,21 @@
         renderInvoiceContent();
     }
 
-    // Fungsi Mengubah Kuitansi Menjadi Gambar PNG + Langsung Buka WhatsApp Resepsionis
+    // Fungsi Render Gambar dengan Mengunci Lebar 800px dan Skala Tinggi agar Sempurna di HP
     async function downloadImageAndSendWA() {
         const btn = document.getElementById('btnSendImageWA');
         const originalText = btn.innerText;
-        btn.innerText = "⏳ Memproses Gambar...";
+        btn.innerText = "⏳ Memproses Dokumen...";
         btn.disabled = true;
 
         try {
             const captureElement = document.getElementById('captureArea');
-            // Render kotak invoice menjadi gambar berkualitas tinggi (scale 2)
+            
+            // Render gambar dengan skala tajam dan lebar fix 800px
             const canvas = await html2canvas(captureElement, {
                 scale: 2,
+                width: 800,
+                windowWidth: 800,
                 useCORS: true,
                 backgroundColor: "#ffffff"
             });
@@ -455,39 +472,46 @@
             const invNum = globalInvoiceData?.nomor_inv || "INV-PondokSenaru";
             const guestName = (globalInvoiceData?.nama_tamu || "Tamu").replace(/[^a-zA-Z0-9]/g, '_');
             const fileName = `${invNum}_${guestName}.png`;
+            const pesanPengantar = `Halo Resepsionis, berikut lampiran dokumen *${invNum}* atas nama *${globalInvoiceData?.nama_tamu || 'Tamu'}* untuk dicek ulang. 🙏`;
 
-            // 1. Unduh gambar ke perangkat secara otomatis
-            const link = document.createElement('a');
-            link.download = fileName;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-
-            // 2. Salin gambar ke Clipboard agar bisa langsung Ctrl+V / Paste di WhatsApp Web!
             canvas.toBlob(async (blob) => {
-                try {
-                    if (navigator.clipboard && window.ClipboardItem) {
-                        await navigator.clipboard.write([
-                            new ClipboardItem({ 'image/png': blob })
-                        ]);
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                // Coba gunakan Web Share API untuk HP
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: `Dokumen ${invNum}`,
+                            text: pesanPengantar
+                        });
+                        btn.innerText = originalText;
+                        btn.disabled = false;
+                        return;
+                    } catch (shareErr) {
+                        console.log("Share dibatalkan:", shareErr);
                     }
-                } catch (clipErr) {
-                    console.log("Clipboard otomatis tidak didukung browser ini, gunakan file yang terunduh.");
                 }
-            });
 
-            // 3. Buka WhatsApp Resepsionis dengan pesan pengantar
-            const noResepsionis = "6281803624129";
-            const pesan = `Halo Resepsionis, berikut lampiran gambar *${invNum}* atas nama *${globalInvoiceData?.nama_tamu || 'Tamu'}* untuk dicek ulang sebelum diteruskan ke tamu. 🙏\n\n_(Catatan: Gambar sudah otomatis terunduh & tersalin, silakan langsung Paste / Ctrl+V atau lampirkan file ${fileName})_`;
-            const waUrl = `https://wa.me/${noResepsionis}?text=${encodeURIComponent(pesan)}`;
+                // Fallback: Unduh otomatis + Buka WhatsApp Resepsionis
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = URL.createObjectURL(blob);
+                link.click();
 
-            setTimeout(() => {
-                window.open(waUrl, '_blank');
-                btn.innerText = originalText;
-                btn.disabled = false;
-            }, 600);
+                const noResepsionis = "6281803624129";
+                const waUrl = `https://wa.me/${noResepsionis}?text=${encodeURIComponent(pesanPengantar + "\n\n(File gambar dokumen telah diunduh, silakan lampirkan gambar tersebut di chat ini)")}`;
+
+                setTimeout(() => {
+                    window.open(waUrl, '_blank');
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }, 500);
+
+            }, 'image/png');
 
         } catch (error) {
-            alert("Gagal memproses gambar: " + error.message);
+            alert("Gagal memproses dokumen: " + error.message);
             btn.innerText = originalText;
             btn.disabled = false;
         }
