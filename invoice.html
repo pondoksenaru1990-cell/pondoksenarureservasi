@@ -4,9 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice / Receipt - Pondok Senaru</title>
+    <!-- Library untuk mengubah tampilan HTML menjadi Gambar PNG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; margin: 0; padding: 30px; background: #fff; }
-        .invoice-box { max-width: 800px; margin: auto; border: 1px solid #e2e8f0; padding: 30px; border-radius: 8px; position: relative; overflow: hidden; }
+        .invoice-box { max-width: 800px; margin: auto; border: 1px solid #e2e8f0; padding: 30px; border-radius: 8px; position: relative; overflow: hidden; background: #fff; }
         
         .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #003580; padding-bottom: 20px; margin-bottom: 25px; }
         .logo-side { max-width: 60%; }
@@ -34,7 +36,6 @@
         .payment-info { width: 52%; font-size: 0.85rem; color: #555; white-space: pre-line; line-height: 1.5; }
         .totals-box { width: 43%; }
         .total-row { display: flex; justify-content: space-between; padding: 6px 0; }
-        .total-row.grand-total { border-top: 1px solid #cbd5e1; font-weight: bold; font-size: 1.05rem; color: #003580; padding-top: 8px; }
         .total-row.deposit-row { color: #2e855a; font-weight: 600; }
         .total-row.sisa-row { border-top: 2px double #cbd5e1; font-weight: bold; font-size: 1.1rem; color: #e63946; padding-top: 8px; margin-top: 4px; }
         
@@ -49,11 +50,13 @@
         .footer { text-align: center; margin-top: 40px; font-size: 0.8rem; color: #888; border-top: 1px solid #e2e8f0; padding-top: 15px; }
         .tax-note { font-size: 0.75rem; color: #94a3b8; text-align: center; margin-top: 4px; }
 
-        .no-print { display: flex; justify-content: flex-end; gap: 10px; max-width: 800px; margin: 0 auto 15px auto; }
+        .no-print { display: flex; justify-content: flex-end; gap: 10px; max-width: 800px; margin: 0 auto 15px auto; flex-wrap: wrap; }
         .btn-print { background: #febb02; color: #1a202c; border: none; padding: 10px 20px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .btn-print:hover { background: #e0a600; }
         .btn-lang { background: #003580; color: white; border: none; padding: 10px 15px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .btn-lang:hover { background: #002254; }
+        .btn-wa { background: #25d366; color: white; border: none; padding: 10px 15px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-wa:hover { background: #1ebe57; }
 
         @media print { 
             body { padding: 0; background: none; } 
@@ -66,10 +69,11 @@
 
 <div class="no-print">
     <button class="btn-lang" onclick="toggleLanguage()" id="langBtn">🇬🇧 Change to English</button>
+    <button class="btn-wa" id="btnSendImageWA" onclick="downloadImageAndSendWA()">🖼️ Download Gambar & Kirim WA Resepsionis</button>
     <button class="btn-print" onclick="window.print()">🖨️ Cetak Dokumen / Save PDF</button>
 </div>
 
-<div class="invoice-box">
+<div class="invoice-box" id="captureArea">
     <div class="stamp-paid" id="stampPaid">PAID / LUNAS</div>
 
     <div class="header">
@@ -251,9 +255,7 @@
     function terbilangIndonesia(nilai) {
         let angka = Math.floor(Math.abs(nilai));
         if (angka === 0) return "Nol Rupiah";
-
         const huruf = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
-        
         function toWords(n) {
             n = Math.floor(n);
             if (n < 12) return " " + huruf[n];
@@ -267,17 +269,14 @@
             if (n < 1000000000000) return toWords(Math.floor(n / 1000000000)) + " Miliar" + toWords(n % 1000000000);
             return "";
         }
-        
         return toWords(angka).trim().replace(/\s+/g, ' ') + " Rupiah";
     }
 
     function terbilangEnglish(amount) {
         amount = Math.floor(Math.abs(amount));
         if (amount === 0) return "Zero Rupiah";
-        
         const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
         const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-
         function convert(n) {
             if (n < 20) return ' ' + units[n];
             if (n < 100) return ' ' + tens[Math.floor(n / 10)] + convert(n % 10);
@@ -295,7 +294,6 @@
             alert("Data invoice tidak ditemukan, silakan buat ulang melalui papan utama kalender.");
             return;
         }
-
         globalInvoiceData = JSON.parse(rawData);
         renderInvoiceContent();
     };
@@ -408,7 +406,7 @@
             document.getElementById('docStatusBadge').innerText = lang.lunasStatus;
             document.getElementById('docStatusBadge').style.color = "#2e855a";
             document.getElementById('stampPaid').style.display = "block";
-            document.getElementById('transferNoticeBox').style.display = "block"; // Muncul saat lunas (Receipt)
+            document.getElementById('transferNoticeBox').style.display = "block";
 
             if (currentLanguage === "ID") {
                 document.getElementById('terbilangTeks').innerText = terbilangIndonesia(akumulasiTotalHargaSemuaKamar);
@@ -423,7 +421,7 @@
             document.getElementById('docStatusBadge').innerText = lang.statusBelumLunas;
             document.getElementById('docStatusBadge').style.color = "#dd6b20";
             document.getElementById('stampPaid').style.display = "none";
-            document.getElementById('transferNoticeBox').style.display = "none"; // Disembunyikan saat belum lunas (Invoice)
+            document.getElementById('transferNoticeBox').style.display = "none";
 
             if (currentLanguage === "ID") {
                 document.getElementById('terbilangTeks').innerText = terbilangIndonesia(sisaTagihan);
@@ -436,6 +434,63 @@
     function toggleLanguage() {
         currentLanguage = currentLanguage === "ID" ? "EN" : "ID";
         renderInvoiceContent();
+    }
+
+    // Fungsi Mengubah Kuitansi Menjadi Gambar PNG + Langsung Buka WhatsApp Resepsionis
+    async function downloadImageAndSendWA() {
+        const btn = document.getElementById('btnSendImageWA');
+        const originalText = btn.innerText;
+        btn.innerText = "⏳ Memproses Gambar...";
+        btn.disabled = true;
+
+        try {
+            const captureElement = document.getElementById('captureArea');
+            // Render kotak invoice menjadi gambar berkualitas tinggi (scale 2)
+            const canvas = await html2canvas(captureElement, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: "#ffffff"
+            });
+
+            const invNum = globalInvoiceData?.nomor_inv || "INV-PondokSenaru";
+            const guestName = (globalInvoiceData?.nama_tamu || "Tamu").replace(/[^a-zA-Z0-9]/g, '_');
+            const fileName = `${invNum}_${guestName}.png`;
+
+            // 1. Unduh gambar ke perangkat secara otomatis
+            const link = document.createElement('a');
+            link.download = fileName;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+
+            // 2. Salin gambar ke Clipboard agar bisa langsung Ctrl+V / Paste di WhatsApp Web!
+            canvas.toBlob(async (blob) => {
+                try {
+                    if (navigator.clipboard && window.ClipboardItem) {
+                        await navigator.clipboard.write([
+                            new ClipboardItem({ 'image/png': blob })
+                        ]);
+                    }
+                } catch (clipErr) {
+                    console.log("Clipboard otomatis tidak didukung browser ini, gunakan file yang terunduh.");
+                }
+            });
+
+            // 3. Buka WhatsApp Resepsionis dengan pesan pengantar
+            const noResepsionis = "6281803624129";
+            const pesan = `Halo Resepsionis, berikut lampiran gambar *${invNum}* atas nama *${globalInvoiceData?.nama_tamu || 'Tamu'}* untuk dicek ulang sebelum diteruskan ke tamu. 🙏\n\n_(Catatan: Gambar sudah otomatis terunduh & tersalin, silakan langsung Paste / Ctrl+V atau lampirkan file ${fileName})_`;
+            const waUrl = `https://wa.me/${noResepsionis}?text=${encodeURIComponent(pesan)}`;
+
+            setTimeout(() => {
+                window.open(waUrl, '_blank');
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }, 600);
+
+        } catch (error) {
+            alert("Gagal memproses gambar: " + error.message);
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
     }
 </script>
 </body>
