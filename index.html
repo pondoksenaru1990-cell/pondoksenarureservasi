@@ -215,7 +215,6 @@
     window.onload = function() {
         initDropdowns();
         
-        // 1. Ambil cache lokal seketika agar kalender langsung tampil tanpa macet di tulisan "Loading..."
         let localCache = localStorage.getItem('cachedFirebaseBookings');
         if (localCache) {
             try {
@@ -270,7 +269,6 @@
     }
 
     function fetchDataAndSelect(targetDate) {
-        // Gunakan AbortController untuk timeout fetch 6 detik agar tidak selamanya menggantung jika koneksi buruk
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 6000);
 
@@ -510,12 +508,65 @@
         }
     });
 
+    // Helper untuk mendeteksi kesamaan grup reservasi
+    function isSameBookingRecord(record, targetRecord) {
+        if (!record || !targetRecord) return false;
+        if (targetRecord.bookingGroupId && record.bookingGroupId) {
+            return record.bookingGroupId === targetRecord.bookingGroupId;
+        }
+        return (
+            record.nama?.toLowerCase() === targetRecord.nama?.toLowerCase() &&
+            record.checkInDate === targetRecord.checkInDate &&
+            record.checkOutDate === targetRecord.checkOutDate
+        );
+    }
+
+    function formatLocalDate(dateObj) {
+        let y = dateObj.getFullYear();
+        let m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        let d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    // Fungsi untuk menghitung total deposit akurat dari seluruh malam menginap
+    function calculateTotalGroupDeposit(baseBooking, checkIn, checkOut) {
+        let totalDep = 0;
+        let visitedKeys = new Set();
+        let cIn = checkIn;
+        let cOut = checkOut;
+        if (!cIn || !cOut) return Number(baseBooking.deposit) || 0;
+
+        let scanDate = new Date(cIn + "T00:00:00");
+        let endScan = new Date(cOut + "T00:00:00");
+        if (endScan <= scanDate) {
+            endScan = new Date(scanDate);
+            endScan.setDate(endScan.getDate() + 1);
+        }
+
+        while (scanDate < endScan) {
+            let dStr = formatLocalDate(scanDate);
+            for (let r = 1; r <= 8; r++) {
+                let rK = `room_${r}`;
+                let cellData = globalFirebaseData[dStr]?.[rK];
+                if (cellData && isSameBookingRecord(cellData, baseBooking)) {
+                    let cellKey = `${dStr}_${rK}`;
+                    if (!visitedKeys.has(cellKey)) {
+                        visitedKeys.add(cellKey);
+                        totalDep += (Number(cellData.deposit) || 0);
+                    }
+                }
+            }
+            scanDate.setDate(scanDate.getDate() + 1);
+        }
+        return totalDep > 0 ? totalDep : (Number(baseBooking.deposit) || 0);
+    }
+
     function printManualSelectedInvoice(dateStr) {
         let checkboxes = document.querySelectorAll('.manual-inv-select:checked');
         if (checkboxes.length === 0) { alert("Silakan centang terlebih dahulu kamar yang ingin dicetak!"); return; }
 
         let listKamarGabungan = [];
-        let totalSemuaKamar = 0, totalSemuaDeposit = 0, baseBooking = null;
+        let totalSemuaKamar = 0, baseBooking = null;
 
         checkboxes.forEach(cb => {
             let rKey = cb.value;
@@ -526,9 +577,6 @@
                 let subExbed = (Number(b.extraBedQty) || 0) * (Number(b.extraBedPrice) || 150000);
                 let totalKamarIni = subKamar + subExbed;
                 totalSemuaKamar += totalKamarIni;
-
-                let depositKamarIni = Number(b.deposit) || 0;
-                totalSemuaDeposit += depositKamarIni;
 
                 listKamarGabungan.push({
                     nama_kamar: roomDetailsMapping[rKey].name,
@@ -542,6 +590,7 @@
         });
 
         let formattedStay = (baseBooking.checkInDate && baseBooking.checkOutDate) ? `${baseBooking.checkInDate} s/d ${baseBooking.checkOutDate}` : dateStr;
+        let totalSemuaDeposit = calculateTotalGroupDeposit(baseBooking, baseBooking.checkInDate || dateStr, baseBooking.checkOutDate || dateStr);
 
         const dataInvoice = {
             nama_properti: "PONDOK SENARU",
@@ -570,7 +619,7 @@
         if (checkboxes.length === 0) { alert("Silakan centang terlebih dahulu kamar yang ingin dicetak depositnya!"); return; }
 
         let listKamarGabungan = [];
-        let totalSemuaKamar = 0, totalSemuaDeposit = 0, baseBooking = null;
+        let totalSemuaKamar = 0, baseBooking = null;
 
         checkboxes.forEach(cb => {
             let rKey = cb.value;
@@ -581,9 +630,6 @@
                 let subExbed = (Number(b.extraBedQty) || 0) * (Number(b.extraBedPrice) || 150000);
                 let totalKamarIni = subKamar + subExbed;
                 totalSemuaKamar += totalKamarIni;
-
-                let depositKamarIni = Number(b.deposit) || 0;
-                totalSemuaDeposit += depositKamarIni;
 
                 listKamarGabungan.push({
                     nama_kamar: roomDetailsMapping[rKey].name,
@@ -597,6 +643,7 @@
         });
 
         let formattedStay = (baseBooking.checkInDate && baseBooking.checkOutDate) ? `${baseBooking.checkInDate} s/d ${baseBooking.checkOutDate}` : dateStr;
+        let totalSemuaDeposit = calculateTotalGroupDeposit(baseBooking, baseBooking.checkInDate || dateStr, baseBooking.checkOutDate || dateStr);
 
         const dataDepositInvoice = {
             isDepositMode: true,
@@ -655,6 +702,7 @@
         });
 
         let formattedStay = (baseBooking.checkInDate && baseBooking.checkOutDate) ? `${baseBooking.checkInDate} s/d ${baseBooking.checkOutDate}` : dateStr;
+        let totalDepositAcc = calculateTotalGroupDeposit(baseBooking, baseBooking.checkInDate || dateStr, baseBooking.checkOutDate || dateStr);
 
         const dataVoucher = {
             nomor_res: "RES-" + Date.now().toString().slice(-8),
@@ -669,7 +717,7 @@
             paxChild: baseBooking.paxChild || 0,
             metode_bayar: baseBooking.method || "Cash",
             total_harga: totalSemuaKamar,
-            deposit_harga: totalSemuaDeposit,
+            deposit_harga: totalDepositAcc,
             items: listKamar,
             catatan: baseBooking.notes || "-"
         };
