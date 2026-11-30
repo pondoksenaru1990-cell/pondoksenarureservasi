@@ -38,7 +38,7 @@
         .total-row.deposit-row { color: #2e855a; font-weight: 600; }
         .total-row.sisa-row { border-top: 2px double #cbd5e1; font-weight: bold; font-size: 1.1rem; color: #e63946; padding-top: 8px; margin-top: 4px; }
         
-        .transfer-notice { margin-top: 10px; padding: 8px 12px; background: #fffaf0; border-left: 3px solid #dd6b20; color: #dd6b20; font-weight: 600; font-size: 0.8rem; border-radius: 4px; display: inline-block; white-space: normal; }
+        .transfer-notice { margin-top: 10px; padding: 8px 12px; background: #fffaf0; border-left: 3px solid #dd6b20; color: #dd6b20; font-weight: 600; font-size: 0.8rem; border-radius: 4px; display: none; white-space: normal; }
         
         .stamp-paid { display: none; position: absolute; top: 12%; right: 8%; border: 4px double #2e855a; color: #2e855a; font-size: 2.2rem; font-weight: 900; padding: 8px 25px; transform: rotate(-12deg); border-radius: 8px; opacity: 0.85; letter-spacing: 3px; background-color: rgba(255, 255, 255, 0.8); box-shadow: 0 0 8px rgba(0,0,0,0.05); z-index: 10; text-transform: uppercase; }
 
@@ -244,7 +244,7 @@
             lblTerbilang: "Amount in Words:",
             titleInvoice: "INVOICE",
             titleReceipt: "OFFICIAL RECEIPT",
-            statusBelumLunas: "PARTIALLY PAID"
+            statusBelumLunas: "BALANCE DUE"
         }
     };
 
@@ -389,7 +389,6 @@
         let depositHarga = Number(data.deposit_harga) || 0;
         let methodLower = detectedMethod.toLowerCase();
         
-        // Logika diperbaiki agar tidak otomatis melunaskan piutang
         let isFullyPaid = (depositHarga >= akumulasiTotalHargaSemuaKamar) || 
                           (data.status_lunas === true) || 
                           (data.lunas === true) || 
@@ -409,6 +408,7 @@
             document.getElementById('docStatusBadge').innerText = lang.lunasStatus;
             document.getElementById('docStatusBadge').style.color = "#2e855a";
             document.getElementById('stampPaid').style.display = "block";
+            document.getElementById('transferNoticeBox').style.display = "block"; // Muncul saat lunas (Receipt)
 
             if (currentLanguage === "ID") {
                 document.getElementById('terbilangTeks').innerText = terbilangIndonesia(akumulasiTotalHargaSemuaKamar);
@@ -423,6 +423,7 @@
             document.getElementById('docStatusBadge').innerText = lang.statusBelumLunas;
             document.getElementById('docStatusBadge').style.color = "#dd6b20";
             document.getElementById('stampPaid').style.display = "none";
+            document.getElementById('transferNoticeBox').style.display = "none"; // Disembunyikan saat belum lunas (Invoice)
 
             if (currentLanguage === "ID") {
                 document.getElementById('terbilangTeks').innerText = terbilangIndonesia(sisaTagihan);

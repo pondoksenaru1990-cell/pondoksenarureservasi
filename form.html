@@ -482,7 +482,7 @@
             bookingGroupId: activeGroupId,
             nama: document.getElementById('editNamaTamu').value.trim() || "Guest",
             harga: Number(document.getElementById('editHargaKamar').value) || 0,
-            deposit: 0, // Diisi per sel di bawah
+            deposit: 0, 
             extraBedQty: Number(document.getElementById('editExtraBedQty').value) || 0,
             extraBedPrice: Number(document.getElementById('editExtraBedPrice').value) || 150000,
             method: document.getElementById('editMethod').value,
@@ -507,7 +507,7 @@
         let oldCheckIn = existingOriginalRecord?.checkInDate || payload.checkInDate;
         let oldCheckOut = existingOriginalRecord?.checkOutDate || payload.checkOutDate;
 
-        // 1. Cek Bentrok Kamar Menggunakan ID Grup (Aman dari kesamaan nama tamu)
+        // 1. Cek Bentrok Kamar Menggunakan ID Grup
         let startCheck = new Date(payload.checkInDate + "T00:00:00");
         let endCheck = new Date(payload.checkOutDate + "T00:00:00");
         let isConflict = false;
@@ -542,7 +542,7 @@
         let patchUpdates = {};
         let existingPerNightMap = {};
 
-        // 2. Bersihkan catatan lama milik grup reservasi ini (jika sedang mode edit)
+        // 2. Bersihkan catatan lama milik grup reservasi ini
         if (existingOriginalRecord) {
             let minTime = Math.min(startCheck.getTime(), new Date(oldCheckIn + "T00:00:00").getTime());
             let maxTime = Math.max(endCheck.getTime(), new Date(oldCheckOut + "T00:00:00").getTime());
@@ -565,7 +565,7 @@
             }
         }
 
-        // 3. Hitung Distribusi Deposit Secara Presisi (Semua Malam x Semua Kamar Terpilih)
+        // 3. Hitung Distribusi Deposit Secara Presisi
         let nightsCount = Math.max(1, Math.round((endCheck.getTime() - startCheck.getTime()) / (1000 * 3600 * 24)));
         let totalSlotCount = nightsCount * selectedRooms.length;
         let baseSlotDeposit = Math.floor(depositInput / totalSlotCount);
@@ -603,6 +603,33 @@
             });
             writeDate.setDate(writeDate.getDate() + 1);
         }
+
+        // --- TAMBAHAN KODE: SINKRONISASI KE INVOICE.HTML LOCALSTORAGE ---
+        let invoiceItems = selectedRooms.map(rKey => {
+            let roomNumber = rKey.replace('room_', '');
+            return {
+                nama_kamar: `Kamar ${roomNumber}`,
+                tipe_kamar: "Cottage Room",
+                harga_kamar: Number(document.getElementById('editHargaKamar').value) || 0,
+                exbed_qty: Number(document.getElementById('editExtraBedQty').value) || 0,
+                exbed_price: Number(document.getElementById('editExtraBedPrice').value) || 150000
+            };
+        });
+
+        let invoiceData = {
+            nomor_inv: "INV-" + Date.now().toString().slice(-6),
+            tanggal_inv: new Date().toISOString().split('T')[0],
+            nama_tamu: document.getElementById('editNamaTamu').value.trim() || "Guest",
+            whatsapp: document.getElementById('editKontakTamu').value.trim() || "-",
+            checkIn: checkInVal,
+            checkOut: checkOutVal,
+            metode_bayar: document.getElementById('editMethod').value,
+            info_rekening: `Bank: ${document.getElementById('editBankNama').value}\nNo. Rek: ${document.getElementById('editBankNomor').value}\nAtas Nama: ${document.getElementById('editBankPemilik').value}`,
+            deposit_harga: depositInput,
+            items: invoiceItems
+        };
+        localStorage.setItem('invoicePondokSenaru', JSON.stringify(invoiceData));
+        // -------------------------------------------------------------
 
         localStorage.setItem('cachedFirebaseBookings', JSON.stringify(globalFirebaseData));
 
