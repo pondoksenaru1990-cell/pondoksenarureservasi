@@ -53,6 +53,7 @@
         .btn-action-top {
             flex: 1; white-space: nowrap; justify-content: center; padding: 8px 12px; font-weight: bold;
             border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.8rem;
+            text-decoration: none;
         }
         .btn-today { background: #edf2f7; color: var(--primary-color); border: 1px solid #cbd5e1; }
         .btn-excel { background: #107c41; color: white; }
@@ -110,23 +111,30 @@
         .btn-input-group-selected { background: #003580; color: white; border: none; padding: 6px 12px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 0.8rem; flex: 1; text-align: center; }
         .btn-input-group-selected:hover { background: #002254; }
 
-        .booking-card-item { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; cursor: pointer; flex-wrap: wrap; }
-        .booking-card-main { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 220px; }
-        .card-checkbox-area { display: flex; align-items: center; justify-content: center; padding-top: 2px; }
+        /* DUA KOLOM SEJAJAR DI SAMPING PADA SEMUA LAYAR */
+        .booking-card-item { 
+            background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; 
+            margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; cursor: pointer; 
+        }
+        .booking-card-main { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; }
+        .card-checkbox-area { display: flex; align-items: center; justify-content: center; padding-top: 2px; flex-shrink: 0; }
         .card-checkbox-area input[type="checkbox"] { transform: scale(1.1); cursor: pointer; }
         
-        .card-left { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
-        .card-guest-name { font-size: 1rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-        .card-meta-text { font-size: 0.84rem; color: #334155; display: flex; align-items: center; gap: 6px; }
-        .card-exbed-badge { font-size: 0.78rem; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; padding: 3px 8px; border-radius: 4px; display: inline-block; width: fit-content; font-weight: 600; margin-top: 2px; }
-        .card-notes { font-size: 0.78rem; color: #2d3748; background: #fffaf0; padding: 6px 10px; border-left: 3px solid #dd6b20; margin-top: 4px; border-radius: 4px; }
+        .card-left { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+        .card-guest-name { font-size: 0.92rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+        .card-meta-text { font-size: 0.78rem; color: #334155; display: flex; align-items: center; gap: 4px; }
+        .card-exbed-badge { font-size: 0.74rem; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; padding: 2px 6px; border-radius: 4px; display: inline-block; width: fit-content; font-weight: 600; margin-top: 2px; }
+        .card-notes { font-size: 0.76rem; color: #2d3748; background: #fffaf0; padding: 6px 8px; border-left: 3px solid #dd6b20; margin-top: 4px; border-radius: 4px; }
         
-        .card-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 135px; }
-        .stay-status-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; padding: 4px 9px; border-radius: 6px; white-space: nowrap; }
+        .card-right { 
+            text-align: right; display: flex; flex-direction: column; align-items: flex-end; 
+            gap: 5px; flex-shrink: 0; max-width: 45%; 
+        }
+        .stay-status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 700; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
         .badge-checkin { background: #e6f2ff; color: #0057b8; }
         .badge-berjalan { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
 
-        .badge-finance { font-size: 0.75rem; font-weight: bold; padding: 4px 8px; border-radius: 4px; width: 100%; }
+        .badge-finance { font-size: 0.72rem; font-weight: bold; padding: 4px 7px; border-radius: 6px; width: 100%; line-height: 1.25; }
         .badge-lunas { background: #e6fffa; color: #00a389; border: 1px solid #b2f5ea; }
         .badge-piutang { background: #fff5f5; color: #e53e3e; border: 1px solid #fed7d7; }
 
@@ -147,6 +155,12 @@
             .room-select-card { flex-direction: row; justify-content: space-between; align-items: center; }
             .section-group-header { flex-direction: row; justify-content: space-between; align-items: center; font-size: 0.95rem; }
             .btn-print-group-selected { width: auto; }
+            .booking-card-item { padding: 14px; gap: 14px; }
+            .card-guest-name { font-size: 1rem; gap: 6px; }
+            .card-meta-text { font-size: 0.84rem; }
+            .card-right { min-width: 165px; max-width: 240px; }
+            .stay-status-badge { font-size: 0.76rem; padding: 4px 9px; }
+            .badge-finance { font-size: 0.75rem; padding: 5px 8px; }
         }
     </style>
 </head>
@@ -169,8 +183,8 @@
         </select>
         <button class="btn-action-top btn-today" onclick="goToToday()">📍 Hari Ini</button>
         <button class="btn-action-top btn-excel" onclick="exportToExcelByMonth()">📥 Download Excel</button>
-        <a href="housekeeping.html" class="btn-action-top" style="background: #64748b; color: white; text-decoration: none;">🧹 Housekeeping</a>
-        <a href="restaurant.html" class="btn-action-top" style="background: #d97706; color: white; text-decoration: none;">🍽️ Restoran</a>
+        <a href="housekeeping.html" class="btn-action-top" style="background: #64748b; color: white;">🧹 Housekeeping</a>
+        <a href="restaurant.html" class="btn-action-top" style="background: #d97706; color: white;">🍽️ Restoran</a>
     </div>
 </div>
 
@@ -317,7 +331,6 @@
         });
     }
 
-    // Format rentang tanggal: "01 Des - 04 Des 2026"
     function formatStayRange(checkInStr, checkOutStr, fallbackDate) {
         let cIn = checkInStr || fallbackDate;
         let cOut = checkOutStr || fallbackDate;
@@ -342,7 +355,6 @@
         }
     }
 
-    // Hitung durasi malam menginap
     function calculateNights(checkInStr, checkOutStr) {
         if (!checkInStr || !checkOutStr) return 1;
         const d1 = new Date(checkInStr + "T00:00:00");
@@ -489,7 +501,7 @@
                     });
                     
                     timestampHTML = `
-                        <div style="font-size:0.7rem; color:#718096; font-style:italic; margin-top:2px;">
+                        <div style="font-size:0.68rem; color:#718096; font-style:italic; margin-top:2px;">
                             ⏱️ Diubah: ${formattedTime}
                         </div>`;
                 }
@@ -503,7 +515,7 @@
                             <div class="card-left">
                                 <div class="card-guest-name">
                                     ${b.nama} 
-                                    <span style="font-size:0.9rem; color:#003580; font-weight:800; background:#eBF4FF; padding:2px 6px; border-radius:4px; border:1px solid #bee3f8;">
+                                    <span style="font-size:0.82rem; color:#003580; font-weight:800; background:#eBF4FF; padding:2px 6px; border-radius:4px; border:1px solid #bee3f8;">
                                         🏷️ ${infoKamar.name}
                                     </span>
                                 </div>
@@ -517,7 +529,7 @@
                         <div class="card-right">
                             ${stayStatusBadge}
                             ${statusBadge}
-                            <div style="font-size:0.75rem; color:#4a5568; font-weight:600;">💳 ${b.method || 'Cash'}</div>
+                            <div style="font-size:0.72rem; color:#4a5568; font-weight:600;">💳 ${b.method || 'Cash'}</div>
                             ${timestampHTML}
                         </div>
                     </div>
@@ -924,3 +936,9 @@
 </script>
 </body>
 </html>
+```[cite: 5, 9]
+
+<ElicitationsGroup message="Jika ingin penyesuaian lebih lanjut pada kartu tamu:">
+  <Elicitation label="Atur posisi status saja" query="Saya hanya ingin badge Check-in di pojok kanan atas, sedangkan info uang tetap di bawah seperti semula."/>
+  <Elicitation label="Kecilkan ukuran teks HP" query="Di layar HP kecil, teks tanggal dan nama kamar masih agak mepet. Bantu sesuaikan ukurannya."/>
+</ElicitationsGroup>
