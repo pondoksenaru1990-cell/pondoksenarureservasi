@@ -110,17 +110,22 @@
         .btn-input-group-selected { background: #003580; color: white; border: none; padding: 6px 12px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 0.8rem; flex: 1; text-align: center; }
         .btn-input-group-selected:hover { background: #002254; }
 
-        .booking-card-item { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-        .card-checkbox-area { display: flex; align-items: center; justify-content: center; }
+        .booking-card-item { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; cursor: pointer; flex-wrap: wrap; }
+        .booking-card-main { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 220px; }
+        .card-checkbox-area { display: flex; align-items: center; justify-content: center; padding-top: 2px; }
         .card-checkbox-area input[type="checkbox"] { transform: scale(1.1); cursor: pointer; }
         
-        .card-left { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-        .card-guest-name { font-size: 0.95rem; font-weight: 700; color: #1a202c; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-        .card-meta-text { font-size: 0.8rem; color: #4a5568; }
+        .card-left { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+        .card-guest-name { font-size: 1rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .card-meta-text { font-size: 0.84rem; color: #334155; display: flex; align-items: center; gap: 6px; }
         .card-exbed-badge { font-size: 0.78rem; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; padding: 3px 8px; border-radius: 4px; display: inline-block; width: fit-content; font-weight: 600; margin-top: 2px; }
         .card-notes { font-size: 0.78rem; color: #2d3748; background: #fffaf0; padding: 6px 10px; border-left: 3px solid #dd6b20; margin-top: 4px; border-radius: 4px; }
         
-        .card-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 120px; }
+        .card-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 135px; }
+        .stay-status-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; padding: 4px 9px; border-radius: 6px; white-space: nowrap; }
+        .badge-checkin { background: #e6f2ff; color: #0057b8; }
+        .badge-berjalan { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+
         .badge-finance { font-size: 0.75rem; font-weight: bold; padding: 4px 8px; border-radius: 4px; width: 100%; }
         .badge-lunas { background: #e6fffa; color: #00a389; border: 1px solid #b2f5ea; }
         .badge-piutang { background: #fff5f5; color: #e53e3e; border: 1px solid #fed7d7; }
@@ -200,6 +205,7 @@
     let currentFocusDate = new Date();
     let selectedDateStr = "";
     const indonesianMonths = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const shortMonths = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
     const roomDetailsMapping = {
         "room_1": { name: "Kamar 1", type: "Standard Twin Bed" },
@@ -311,6 +317,41 @@
         });
     }
 
+    // Format rentang tanggal: "01 Des - 04 Des 2026"
+    function formatStayRange(checkInStr, checkOutStr, fallbackDate) {
+        let cIn = checkInStr || fallbackDate;
+        let cOut = checkOutStr || fallbackDate;
+
+        let pIn = cIn.split('-');
+        let pOut = cOut.split('-');
+
+        if (pIn.length !== 3 || pOut.length !== 3) return `${cIn} - ${cOut}`;
+
+        let dIn = pIn[2];
+        let mIn = shortMonths[parseInt(pIn[1], 10) - 1] || pIn[1];
+        let yIn = pIn[0];
+
+        let dOut = pOut[2];
+        let mOut = shortMonths[parseInt(pOut[1], 10) - 1] || pOut[1];
+        let yOut = pOut[0];
+
+        if (yIn === yOut) {
+            return `${dIn} ${mIn} - ${dOut} ${mOut} ${yOut}`;
+        } else {
+            return `${dIn} ${mIn} ${yIn} - ${dOut} ${mOut} ${yOut}`;
+        }
+    }
+
+    // Hitung durasi malam menginap
+    function calculateNights(checkInStr, checkOutStr) {
+        if (!checkInStr || !checkOutStr) return 1;
+        const d1 = new Date(checkInStr + "T00:00:00");
+        const d2 = new Date(checkOutStr + "T00:00:00");
+        const diff = d2.getTime() - d1.getTime();
+        const nights = Math.round(diff / (1000 * 3600 * 24));
+        return nights > 0 ? nights : 1;
+    }
+
     function buildCleanCalendar() {
         let year = currentFocusDate.getFullYear();
         let month = currentFocusDate.getMonth();
@@ -409,6 +450,19 @@
                 let b = item.data;
                 let rKey = item.roomKey;
                 let infoKamar = roomDetailsMapping[rKey];
+
+                let cIn = b.checkInDate || dateStr;
+                let cOut = b.checkOutDate || dateStr;
+                let stayRangeText = formatStayRange(cIn, cOut, dateStr);
+                let nights = calculateNights(cIn, cOut);
+                let paxAdult = b.paxAdult || 2;
+                let paxChild = Number(b.paxChild) || 0;
+                let paxText = paxChild > 0 ? `${paxAdult} dewasa, ${paxChild} anak` : `${paxAdult} dewasa`;
+
+                let isCheckInToday = (cIn === dateStr);
+                let stayStatusBadge = isCheckInToday
+                    ? `<span class="stay-status-badge badge-checkin">→] Check-in</span>`
+                    : `<span class="stay-status-badge badge-berjalan">🛏️ Reservasi yang berjalan</span>`;
                 
                 let hargaPokok = Number(b.harga) || 0;
                 let exQty = Number(b.extraBedQty) || 0;
@@ -435,30 +489,35 @@
                     });
                     
                     timestampHTML = `
-                        <div style="font-size:0.7rem; color:#718096; font-style:italic; margin-top:4px;">
+                        <div style="font-size:0.7rem; color:#718096; font-style:italic; margin-top:2px;">
                             ⏱️ Diubah: ${formattedTime}
                         </div>`;
                 }
 
                 htmlContent += `
                     <div class="booking-card-item" onclick="openFormEdit('${dateStr}', '${rKey}')">
-                        <div class="card-checkbox-area" onclick="event.stopPropagation();">
-                            <input type="checkbox" class="manual-inv-select" value="${rKey}">
-                        </div>
-                        <div class="card-left">
-                            <div class="card-guest-name">
-                                ${b.nama} 
-                                <span style="font-size:1rem; color:#003580; font-weight:800; background:#eBF4FF; padding:2px 6px; border-radius:4px; margin-left:6px; border:1px solid #bee3f8;">
-                                    🏷️ ${infoKamar.name}
-                                </span>
+                        <div class="booking-card-main">
+                            <div class="card-checkbox-area" onclick="event.stopPropagation();">
+                                <input type="checkbox" class="manual-inv-select" value="${rKey}">
                             </div>
-                            <div class="card-meta-text">📅 ${b.checkInDate || dateStr} s/d ${b.checkOutDate || dateStr}</div>
-                            ${extraBedBadge}
-                            ${displayNotes}
+                            <div class="card-left">
+                                <div class="card-guest-name">
+                                    ${b.nama} 
+                                    <span style="font-size:0.9rem; color:#003580; font-weight:800; background:#eBF4FF; padding:2px 6px; border-radius:4px; border:1px solid #bee3f8;">
+                                        🏷️ ${infoKamar.name}
+                                    </span>
+                                </div>
+                                <div class="card-meta-text">📅 ${stayRangeText}</div>
+                                <div class="card-meta-text">🌙 ${nights} malam</div>
+                                <div class="card-meta-text">👤 ${paxText}</div>
+                                ${extraBedBadge}
+                                ${displayNotes}
+                            </div>
                         </div>
                         <div class="card-right">
+                            ${stayStatusBadge}
                             ${statusBadge}
-                            <div style="font-size:0.75rem; color:#4a5568; font-weight:600; margin-top:2px;">💳 ${b.method || 'Cash'}</div>
+                            <div style="font-size:0.75rem; color:#4a5568; font-weight:600;">💳 ${b.method || 'Cash'}</div>
                             ${timestampHTML}
                         </div>
                     </div>
@@ -508,7 +567,6 @@
         }
     });
 
-    // Helper untuk mendeteksi kesamaan grup reservasi
     function isSameBookingRecord(record, targetRecord) {
         if (!record || !targetRecord) return false;
         if (targetRecord.bookingGroupId && record.bookingGroupId) {
@@ -528,7 +586,6 @@
         return `${y}-${m}-${d}`;
     }
 
-    // Fungsi untuk menghitung total deposit akurat dari seluruh malam menginap
     function calculateTotalGroupDeposit(baseBooking, checkIn, checkOut) {
         let totalDep = 0;
         let visitedKeys = new Set();
@@ -589,7 +646,7 @@
             }
         });
 
-        let formattedStay = (baseBooking.checkInDate && baseBooking.checkOutDate) ? `${baseBooking.checkInDate} s/d ${baseBooking.checkOutDate}` : dateStr;
+        let formattedStay = formatStayRange(baseBooking.checkInDate, baseBooking.checkOutDate, dateStr);
         let totalSemuaDeposit = calculateTotalGroupDeposit(baseBooking, baseBooking.checkInDate || dateStr, baseBooking.checkOutDate || dateStr);
 
         const dataInvoice = {
@@ -642,7 +699,7 @@
             }
         });
 
-        let formattedStay = (baseBooking.checkInDate && baseBooking.checkOutDate) ? `${baseBooking.checkInDate} s/d ${baseBooking.checkOutDate}` : dateStr;
+        let formattedStay = formatStayRange(baseBooking.checkInDate, baseBooking.checkOutDate, dateStr);
         let totalSemuaDeposit = calculateTotalGroupDeposit(baseBooking, baseBooking.checkInDate || dateStr, baseBooking.checkOutDate || dateStr);
 
         const dataDepositInvoice = {
@@ -701,7 +758,7 @@
             }
         });
 
-        let formattedStay = (baseBooking.checkInDate && baseBooking.checkOutDate) ? `${baseBooking.checkInDate} s/d ${baseBooking.checkOutDate}` : dateStr;
+        let formattedStay = formatStayRange(baseBooking.checkInDate, baseBooking.checkOutDate, dateStr);
         let totalDepositAcc = calculateTotalGroupDeposit(baseBooking, baseBooking.checkInDate || dateStr, baseBooking.checkOutDate || dateStr);
 
         const dataVoucher = {
